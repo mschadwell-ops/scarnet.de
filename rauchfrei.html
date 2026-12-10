@@ -14,7 +14,7 @@
 <!-- Die Schrift steckt im CSS und würde sonst erst spät entdeckt. -->
 <link rel="preload" as="font" type="font/woff2" href="schriften/manrope.woff2" crossorigin>
 
-<link rel="stylesheet" href="css/rauchfrei.css?v=30">
+<link rel="stylesheet" href="css/rauchfrei.css?v=31">
 </head>
 
 <body>
@@ -310,6 +310,9 @@
          Wunsch jetzt gut sichtbar und mit Maiks Wort: „Schmacht?“ — Ruhrpott
          für das Verlangen nach einer Zigarette. Dazu ein ruhig atmender
          Kreis, denn Durchatmen ist das, was der Knopf öffnet. -->
+    <!-- Kurze Rückmeldung, z. B. nach einer überstandenen Welle. -->
+    <div class="meldung" id="meldung" role="status" aria-live="polite" hidden></div>
+
     <button type="button" class="krisenknopf" id="bKrise"
             aria-label="Schmacht? Drei Minuten durchatmen">
       <span class="kk-kreis" aria-hidden="true"></span>
@@ -380,10 +383,10 @@
 
      Zum Prüfen ohne Server setzt werkzeug/LIESMICH.md alles zu einer Datei
      zusammen. -->
-<script src="js/basis.js?v=30"></script>
-<script src="js/inhalte.js?v=30"></script>
-<script src="js/himmel.js?v=30"></script>
-<script src="js/rauchfrei.js?v=30"></script>
+<script src="js/basis.js?v=31"></script>
+<script src="js/inhalte.js?v=31"></script>
+<script src="js/himmel.js?v=31"></script>
+<script src="js/rauchfrei.js?v=31"></script>
 
 <!-- Zwei Dinge können schiefgehen, und beide sehen für den Nutzer gleich aus:
      eine der Dateien lädt nicht, oder sie lädt in einer anderen Fassung als
@@ -393,7 +396,7 @@
      der zeitlichen Totzone eine Ausnahme wirft. -->
 <script>
 (function(){
-  var ERWARTET = 30, grund = "";
+  var ERWARTET = 31, grund = "";
   try {
     if (typeof $ !== "function" || typeof SPRUECHE === "undefined"
         || typeof zeichnen !== "function")

@@ -714,6 +714,23 @@ details.mehr summary:hover{ color:var(--tinte); }
 }
 @keyframes kkAtem{ 0%,100%{ transform:scale(.7); } 40%{ transform:scale(1.25); } }
 
+/* ---------- Kurze Meldung ----------
+   Über dem Krisenknopf, mittig. Kommt hoch, bleibt knapp vier Sekunden. */
+.meldung{
+  position:fixed; z-index:21;
+  left:50%; bottom:calc(84px + env(safe-area-inset-bottom));
+  width:max-content; max-width:calc(100vw - 32px);
+  transform:translateX(-50%);
+  padding:13px 20px; border-radius:18px;
+  background:var(--tinte); color:#fff;
+  font-size:15px; font-weight:700; line-height:1.4; text-align:center;
+  box-shadow:0 14px 34px -12px rgba(23,50,74,.6);
+  animation:meldungEin .35s cubic-bezier(.2,.9,.3,1.2);
+  transition:opacity .3s, transform .3s;
+}
+.meldung.weg{ opacity:0; transform:translateX(-50%) translateY(10px); }
+@keyframes meldungEin{ from{ opacity:0; transform:translateX(-50%) translateY(14px); } }
+
 /* ---------- Krisenfenster ----------
    Hell und ruhig, wie ein Morgen. Die Koralle steckt nur in der Kopfzeile. */
 .krise{
@@ -843,6 +860,6 @@ details.mehr summary:hover{ color:var(--tinte); }
   .wofuer.zieht::before{ display:none; }
   .kr-kreis, .kk-kreis::after{ animation:none; }
   .kr-ton[aria-pressed="true"] .ton-welle i{ animation:none; height:8px; }
-  .tagfenster, .tf-inhalt{ animation:none; }
+  .tagfenster, .tf-inhalt, .meldung{ animation:none; }
   #himmel{ transition:none; }
 }

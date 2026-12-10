@@ -1348,18 +1348,33 @@ $("bKriseWeg").onclick = () => {
     if (std >= 22 || std < 5) profil.wellenNacht = (profil.wellenNacht || 0) + 1;
     sichern();
 
-    // Der Moment der Belohnung: kurz stehen lassen, dann schließen.
-    $("krTitel").textContent = "Welle überstanden.";
-    $("krFakt").textContent = profil.wellen === 1
-      ? "Das war die erste. Jede weitere fällt leichter, weil du jetzt weißt, dass sie vorbeigeht."
-      : "Das war die " + profil.wellen + ". Du weißt inzwischen, wie das geht.";
-    $("krStand").innerHTML = "";
+    /* Sofort zurück zur Seite. Bis Fassung 30 blieb das Fenster nach dem
+       Tippen noch 2,2 Sekunden mit „Welle überstanden.“ stehen — gemeldet
+       als „dauert sehr lange“, und zu Recht: wer „Geht wieder“ sagt, will
+       raus. Die Belohnung kommt jetzt als kurze Meldung auf der Seite. */
     wellenZeichnen();
-    setTimeout(kriseZu, 2200);
+    kriseZu();
+    melden(profil.wellen === 1
+      ? "Welle überstanden — die erste. Jede weitere fällt leichter."
+      : "Welle überstanden — das war die " + profil.wellen + ".");
     return;
   }
   kriseZu();
 };
+/* Kurze Meldung unten auf der Seite, verschwindet von selbst. */
+let meldungZeit = null;
+function melden(text){
+  const m = $("meldung");
+  m.textContent = text;
+  m.hidden = false;
+  m.classList.remove("weg");
+  clearTimeout(meldungZeit);
+  meldungZeit = setTimeout(() => {
+    m.classList.add("weg");
+    meldungZeit = setTimeout(() => { m.hidden = true; m.classList.remove("weg"); }, 350);
+  }, 3800);
+}
+
 $("bStatt").onclick = stattZeichnen;
 $("bTon").onclick = tonUmschalten;
 
