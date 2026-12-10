@@ -448,6 +448,7 @@ function zeichnen(){
   }
 
   naechstesZeichnen(w);
+  markeZeichnen(w);
 
   const beste = Math.max(profil.beste || 0, w.verstrichen);
   $("bestzeit").innerHTML = (profil.rueckfaelle > 0)
@@ -1417,6 +1418,44 @@ function naechstesZeichnen(w){
 
   /* Die Sonne im Himmel steigt mit den Stunden bis zum naechsten Tag. */
   himmelSetzen("sonne", imTag / TAG);
+}
+
+/* ---------- Nächste große Marke ----------
+   Seit Fassung 28. Der Ring oben zeigt den naechsten Tag, diese Karte den
+   naechsten grossen Schritt aus TROPHAEEN: 1 Woche, 1 Monat, 100 Tage …
+   Der Balken laeuft von der zuletzt erreichten Marke bis zur naechsten,
+   nicht vom Start an — sonst stuende er nach einem Jahr bei einem Prozent
+   von zehn Jahren und bewegte sich nicht mehr sichtbar. */
+function markeZeichnen(w){
+  const v = w.verstrichen;
+  const i = TROPHAEEN.findIndex(t => t.ms > v);
+  const ziel = i === -1 ? null : TROPHAEEN[i];
+  const ab   = i > 0 ? TROPHAEEN[i - 1].ms : 0;
+
+  const setze = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+  if (!ziel){
+    setze("gmName", "alle erreicht");
+    setze("gmRest", "Zehn Jahre und mehr");
+    setze("gmText", TROPHAEEN[TROPHAEEN.length - 1].was);
+    $("gmBalken").style.transform = "scaleX(1)";
+  } else {
+    const anteil = Math.min(1, Math.max(0, (v - ab) / (ziel.ms - ab)));
+    setze("gmName", ziel.kurz);
+    setze("gmRest", "noch " + dauerAusMinuten((ziel.ms - v) / MIN));
+    setze("gmText", ziel.was);
+    $("gmBalken").style.transform = "scaleX(" + anteil.toFixed(4) + ")";
+  }
+
+  /* Der Pfad mit allen Marken als Punkte. Nur neu bauen, wenn sich der
+     Stand aendert — nicht jede Sekunde. */
+  const stand = String(i);
+  const pfad = $("gmPfad");
+  if (pfad.dataset.stand !== stand){
+    pfad.dataset.stand = stand;
+    pfad.innerHTML = TROPHAEEN.map((t, k) =>
+      '<li class="' + (t.ms <= v ? "da" : k === i ? "dran" : "") + '" title="' + esc(t.kurz) + '"></li>'
+    ).join("");
+  }
 }
 
 /* Reicht Werte an den 3D-Himmel weiter (js/himmel.js). Fehlt er — kein

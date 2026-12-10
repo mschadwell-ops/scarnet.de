@@ -109,6 +109,14 @@ nicht.
 Die Tageszahl steht in einem Ring aus 24 Strichen, einer je Stunde bis zum
 nächsten freigeschalteten Tag.
 
+**Ein Kartenstandard** (seit Fassung 28): Unter dem Himmel ist jedes Feld ein
+weißes Blatt mit derselben Kopfzeile (Symbol, Titel, Zahl als Pille) und
+Himmelblau als einzigem Akzent. Keine freistehenden Zwischenüberschriften und
+keine Sonderfarben je Karte mehr. „Für zwischendurch“ ist eine Karte mit Spruch
+und Vorschlag. Neu ist die Karte **Nächste große Marke**: ein Balken von der
+zuletzt erreichten zur nächsten Marke aus `TROPHAEEN` und alle Marken als
+Punkte auf einer Linie.
+
 ## Wo die Daten liegen
 
 Ausschließlich im `localStorage` des jeweiligen Browsers. Nichts wird

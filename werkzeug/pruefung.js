@@ -263,11 +263,11 @@ function pruefung(){
   stand(0, 6);
   pruef(!sicht("blockFrei"),      "Tag 0 — Freigeschaltet ist weg");
   pruef(!sicht("blockStand"),     "ohne Welle — Standhaft ist weg");
-  pruef(!sicht("titelGeschafft"), "ohne Inhalt — Überschrift „Geschafft“ ist weg");
+  pruef(!sicht("titelGeschafft"), "ohne Inhalt — Bereich „Geschafft“ ist weg");
 
   stand(3, 6);
   pruef(sicht("blockFrei"),       "Tag 3 — Freigeschaltet ist da");
-  pruef(sicht("titelGeschafft"),  "Tag 3 — Überschrift „Geschafft“ ist da");
+  pruef(sicht("titelGeschafft"),  "Tag 3 — Bereich „Geschafft“ ist da");
 
   /* Kurz, lang, wieder kurz. */
   stand(9, 6);
