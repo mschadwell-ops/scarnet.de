@@ -1,1114 +1,843 @@
 /* =====================================================================
-   scarnet.de — Rauchfrei: Gestaltung
+   scarnet.de — Rauchfrei: Gestaltung (Fassung 27, „Morgenhimmel“)
    ---------------------------------------------------------------------
-   Gehoert zu rauchfrei.html. Keine fremden Schriften, keine fremden
-   Server: alles, was hier steht, kommt von dieser Domain. In
-   Deutschland ist das kein Detail, sondern der Grund, warum die Seite
-   ohne Hinweisbanner auskommt.
+   Gehört zu rauchfrei.html. Keine fremden Schriften, keine fremden
+   Server: alles, was hier steht, kommt von dieser Domain.
+
+   Bis Fassung 26 war der Bereich ein grünstichiges Dunkel. Gewünscht war
+   es freundlicher. Jetzt: ein heller Morgenhimmel. Oben ein 3D-Himmel
+   (js/himmel.js), darunter weiße Blätter auf luftigem Grund.
+
+   Farben haben feste Rollen:
+   - Himmelblau  Atem, Fortschritt, alles Bedienbare
+   - Sonnengelb  Geld und geholte Trophäen
+   - Grün        freigeschaltete Tage
+   - Koralle     Krise und Rückfall — sparsam
    ===================================================================== */
 
-  /* ====================================================================
-     Rauchfrei — eigenes Gestaltungsbild.
-     Die Startseite lebt vom Serverraum-Blau; hier geht es um Atem und
-     klare Luft, deshalb ein grünstichiges Dunkel mit Minze als Akzent.
-     Messing bleibt dem Geld vorbehalten, damit die Ersparnis eine eigene
-     Stimme hat und nicht mit dem Atem-Akzent um Aufmerksamkeit kämpft.
-     ==================================================================== */
-  /* ---------- Schriften ----------
-     Selbst gehostet, seit dem 20.08.2026. Keine Google Fonts: die Einbindung
-     von fonts.googleapis.com überträgt die IP des Besuchers an einen Dritten
-     und ist abmahnungsrelevant (LG München I, 2022). Von hier ausgeliefert
-     stellt sich die Frage nicht.
-
-     Alle drei Schriften liegen im Repo, benutzt wird eine. Das kostet den
-     Besucher nichts — einen @font-face-Block, auf den keine Regel zeigt, lädt
-     kein Browser. Umschalten heißt deshalb nur: --sans ändern. In index.html
-     muss der Preload mitgezogen werden, sonst wird die falsche vorgeladen.
-
-     Variabler Schnitt, lateinische Teilmenge. Die deckt äöü und ß ab;
-     latin-ext wäre für Deutsch unnötiger Ballast. Bezogen über Fontsource,
-     SIL Open Font License — die Lizenztexte liegen bei den Dateien. */
-  @font-face{
-    font-family:"Space Grotesk"; font-style:normal; font-weight:300 700;
-    font-display:swap;
-    src:url("../schriften/space-grotesk.woff2") format("woff2-variations");
-  }
-  @font-face{
-    font-family:"Inter"; font-style:normal; font-weight:100 900;
-    font-display:swap;
-    src:url("../schriften/inter.woff2") format("woff2-variations");
-  }
-  @font-face{
-    font-family:"Manrope"; font-style:normal; font-weight:200 800;
-    font-display:swap;
-    src:url("../schriften/manrope.woff2") format("woff2-variations");
-  }
-
-  :root{
-    --ground:    #0A1411;
-    --surface:   #0F1E1A;
-    --surface-2: #162923;
-    --line:      #1F3730;
-    --line-soft: #16261F;
-    --text:      #E9F2EE;
-    --muted:     #8CA8A0;
-    --faint:     #5D7771;
-    --air:       #62D6AE;
-    --air-glow:  rgba(98,214,174,.13);
-    --brass:     #D9A94F;
-    --warn:      #D9775C;
-    --sans: "Space Grotesk", ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  }
-
-  *{ box-sizing:border-box; }
-
-  body{
-    margin:0;
-    background:var(--ground);
-    color:var(--text);
-    font-family:var(--sans);
-    font-size:15px;
-    line-height:1.6;
-    -webkit-font-smoothing:antialiased;
-  }
-
-  /* ---------- Menü (gleich wie auf der Startseite) ---------- */
-  .nav{
-    position:sticky;
-    top:0;
-    z-index:10;
-    height:52px;
-    display:flex;
-    align-items:center;
-    gap:clamp(16px,4vw,40px);
-    padding:0 clamp(14px,4vw,30px);
-    background:rgba(0,0,0,.46);
-    backdrop-filter:blur(12px) saturate(140%);
-    -webkit-backdrop-filter:blur(12px) saturate(140%);
-    border-bottom:1px solid rgba(255,255,255,.09);
-  }
-  /* Beschriftung der Leiste, absichtlich kein Link — die Ziele stehen rechts. */
-  .mark{
-    flex:none; font-size:11px; font-weight:600; letter-spacing:.18em;
-    text-transform:uppercase; color:rgba(255,255,255,.38);
-    white-space:nowrap; -webkit-user-select:none; user-select:none;
-  }
-  .tabs{ display:flex; gap:4px; margin-left:auto; overflow-x:auto; scrollbar-width:none; }
-  .tabs::-webkit-scrollbar{ display:none; }
-  .tabs a{
-    flex:none; padding:7px 12px; border-radius:6px;
-    font-size:11px; font-weight:600; letter-spacing:.15em; text-transform:uppercase;
-    color:rgba(255,255,255,.62); text-decoration:none; white-space:nowrap;
-    transition:color .15s, background .15s;
-  }
-  .tabs a:hover{ color:#fff; background:rgba(255,255,255,.09); }
-  .tabs a[aria-current="page"]{ color:#fff; background:rgba(255,255,255,.14); }
-
-  /* Unten etwas Platz, damit der Eckknopf nichts verdeckt. */
-  .wrap{ max-width:840px; margin:0 auto; padding:40px 20px 88px; }
-
-  /* ---------- gemeinsame Bausteine ---------- */
-  h2{
-    font-size:11.5px; letter-spacing:.16em; text-transform:uppercase;
-    color:var(--muted); font-weight:600; margin:38px 0 14px;
-    padding-bottom:9px; border-bottom:1px solid var(--line);
-  }
-  /* ---------- Ein Kartenstandard für alles ----------
-     Vorher hatte fast jeder Block eigene Werte: drei verschiedene Abstände
-     (24, 26 und 38 Pixel), vier verschiedene Polsterungen, drei
-     verschiedene Randfarben — und die Abschnitte Erfolge, Standhaft und
-     Freigeschaltet gar keinen Rahmen, sondern nur eine Überschrift mit
-     Unterstrich. Das sah nach Zufall aus, weil es Zufall war: jeder Block
-     ist zu seiner Zeit entstanden und hat mitgebracht, was gerade passte.
-
-     Jetzt gilt für jede Karte dasselbe. Betonung tragen die Inhalte —
-     die grüne Überschrift bei „Als Nächstes“, die Messingzahl bei
-     „Gespart“ — nicht mehr der Rahmen. Wer einen Block heraushebt, indem
-     er den Rahmen einfärbt, hat nach dem fünften Block keine Farbe mehr
-     übrig. */
-  .karte{
-    background:var(--surface);
-    border:1px solid var(--line);
-    border-radius:14px;
-    padding:20px 18px;
-    margin:0 0 16px;
-  }
-
-  /* Überschriften sitzen jetzt IN den Karten. Der große obere Abstand von
-     38 Pixeln stammt aus der Zeit, als sie freistehend waren und Luft nach
-     oben brauchten — in einer Karte gibt die Polsterung sie bereits. */
-  .karte h2{ margin:0 0 14px; }
-
-
-  button{
-    font:inherit; cursor:pointer; border-radius:8px;
-    border:1px solid var(--line); background:var(--surface-2); color:var(--text);
-    padding:10px 16px; transition:.15s;
-  }
-  button:hover{ border-color:var(--faint); }
-  button:active{ transform:translateY(1px); }
-  button:focus-visible, input:focus-visible, a:focus-visible{
-    outline:2px solid var(--air); outline-offset:2px;
-  }
-  .haupt{
-    background:var(--air); border-color:var(--air); color:#062018; font-weight:650;
-  }
-  .haupt:hover{ filter:brightness(1.08); border-color:var(--air); }
-  .leise{ background:none; border-color:transparent; color:var(--muted); }
-  .leise:hover{ color:var(--text); border-color:var(--line); }
-  .gefahr{ color:var(--warn); }
-
-  input[type=text], input[type=password], input[type=date], input[type=number]{
-    width:100%; font:inherit; padding:11px 13px; border-radius:8px;
-    border:1px solid var(--line); background:var(--ground); color:var(--text);
-  }
-  input:focus{ outline:none; border-color:var(--air); }
-  label.feld{ display:block; margin-bottom:16px; }
-  label.feld span{
-    display:block; margin-bottom:6px;
-    font-size:11px; letter-spacing:.13em; text-transform:uppercase; color:var(--muted);
-  }
-  .feldhilfe{
-    display:block; margin-top:7px;
-    font-size:12.5px; line-height:1.5; color:var(--faint);
-    text-transform:none; letter-spacing:0; font-weight:400;
-  }
-  .zeile-check{ display:flex; align-items:center; gap:9px; margin-bottom:20px; font-size:14px; color:var(--muted); }
-  .zeile-check input{ width:16px; height:16px; accent-color:var(--air); }
-
-  .hinweis{
-    margin-top:18px; padding:12px 14px; border-radius:8px;
-    background:var(--surface-2); border-left:2px solid var(--brass);
-    font-size:13px; color:var(--muted);
-  }
-  .fehler{ margin-top:14px; color:var(--warn); font-size:14px; min-height:22px; }
-
-  /* ---------- Anmeldung ---------- */
-  .anmelde-box{ max-width:380px; margin:min(9vh,80px) auto 0; }
-  .anmelde-box .kopf{ margin-bottom:26px; }
-  .anmelde-box h1{
-    font-size:26px; font-weight:600; letter-spacing:-.02em; margin:0 0 8px;
-  }
-  .anmelde-box .kopf p{ margin:0; color:var(--muted); font-size:14px; }
-  .anmelde-box form{ padding:24px; }
-
-  /* ---------- Zähler ---------- */
-  /* Nur was der Zaehler wirklich braucht: mehr Hoehe, Mitte, und einen
-     Rahmen fuer Rauch und Funken. */
-  .zaehler{ position:relative; text-align:center; padding:32px 16px 28px; overflow:hidden; }
-  .atem{
-    position:absolute; left:50%; top:44%; width:340px; height:340px;
-    transform:translate(-50%,-50%);
-    background:radial-gradient(circle, var(--air-glow) 0%, transparent 68%);
-    pointer-events:none;
-    animation:atmen 10s ease-in-out infinite;
-  }
-  @keyframes atmen{
-    0%,100%{ transform:translate(-50%,-50%) scale(.86); opacity:.55; }
-    40%    { transform:translate(-50%,-50%) scale(1.12); opacity:1; }
-  }
-  @media (prefers-reduced-motion:reduce){
-    .atem{ animation:none; }
-  }
-  /* Hebt den Inhalt ueber die Atem- und Rauchschicht. Feuerwerk und
-     Glueckwunsch muessen ausgenommen bleiben: sie sind absolut gesetzt, und
-     diese Regel ist mit drei Klassen staerker als eine einzelne — sie hat
-     ihnen sonst wortwoertlich den Boden unter den Fuessen weggezogen und sie
-     ans Ende des Kartentextes gestellt. */
-  .zaehler > *:not(.atem):not(.rauch):not(.funken){ position:relative; }
-
-  /* ---------- Rauch am ersten Tag ----------
-     Kein Bild, nur weichgezeichnete Farbverläufe, die aufsteigen. Die Stärke
-     kommt aus dem Skript und nimmt über die ersten 24 Stunden auf null ab —
-     der Rauch zieht ab, er wird nicht angezündet. */
-  .rauch{
-    position:absolute; inset:0;
-    overflow:hidden; pointer-events:none;
-    opacity:var(--rauch, 0);
-    transition:opacity 2s linear;
-  }
-
-  /* Zwei Lagen derselben Rauschtextur, unterschiedlich groß und
-     gegenläufig — das gibt Tiefe. Weichgezeichnete Kreise allein sehen aus
-     wie Nebelflecken; Rauch braucht Struktur, und die liefert feTurbulence.
-     Die Maske lässt ihn nach oben hin auslaufen. */
-  .rauch::before,
-  .rauch::after{
-    content:"";
-    position:absolute; inset:-12%;
-    background-repeat:repeat;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cfilter id='r' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011 0.021' numOctaves='4' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0.84 0 0 0 0 0.88 0 0 0 0 0.86 1.5 0 0 0 -0.68'/%3E%3C/filter%3E%3Crect width='600' height='400' filter='url(%23r)'/%3E%3C/svg%3E");
-    -webkit-mask-image:linear-gradient(to top, #000 6%, rgba(0,0,0,.62) 45%, transparent 90%);
-            mask-image:linear-gradient(to top, #000 6%, rgba(0,0,0,.62) 45%, transparent 90%);
-  }
-  .rauch::before{
-    background-size:620px 420px;
-    opacity:.9;
-    animation:rauchZug 38s linear infinite;
-  }
-  .rauch::after{
-    background-size:330px 230px;
-    opacity:.6;
-    animation:rauchZug 23s linear infinite reverse;
-  }
-  @keyframes rauchZug{
-    from{ background-position:0 0; }
-    to  { background-position:-140px -420px; }
-  }
-
-  /* Die Schwaden darüber sorgen für Bewegung, die eine wandernde Textur
-     allein nicht hat: sie steigen auf und lösen sich. */
-  .rauch i{
-    position:absolute; bottom:-32%;
-    border-radius:50%;
-    background:radial-gradient(circle, rgba(214,222,218,.62), rgba(214,222,218,0) 68%);
-    filter:blur(13px);
-    animation-name:schwaden;
-    animation-timing-function:linear;
-    animation-iteration-count:infinite;
-  }
-  @keyframes schwaden{
-    0%  { transform:translate(0, 20%) scale(.85); opacity:0; }
-    20% { opacity:.9; }
-    100%{ transform:translate(var(--drift, 12px), -160%) scale(1.55); opacity:0; }
-  }
-  @media (prefers-reduced-motion:reduce){
-    .rauch i{ animation:none; opacity:.7; bottom:5%; }
-    .rauch::before, .rauch::after{ animation:none; }
-  }
-  /* Aufbau: Überschrift, Tageszahl, direkt darunter die Uhr.
-
-     Vorher stand das Wort „Tage rauchfrei“ ZWISCHEN den beiden Zahlen und
-     zerschnitt damit eine einzige Zeitangabe in zwei scheinbar unabhängige
-     Anzeigen — die Uhr sah aus wie ein zweiter Zähler. Dazu war sie grau
-     gesetzt wie eine Fußnote, obwohl sie zur Hauptangabe gehört. Vom Nutzer
-     gemeldet, und er hatte recht.
-
-     Jetzt trägt die Überschrift das Wort, die Einheit hängt klein an der
-     Zahl, und die Uhr steht als zweite Zeile derselben Angabe direkt
-     darunter — heller und größer als zuvor. */
-  .zaehler-kopf{
-    font-size:10.5px; letter-spacing:.2em; text-transform:uppercase;
-    color:var(--air); font-weight:600;
-  }
-  .tage{
-    margin-top:10px;
-    font-size:clamp(72px,21vw,120px); font-weight:200; line-height:1;
-    letter-spacing:-.045em; font-variant-numeric:tabular-nums; color:var(--text);
-  }
-  /* Die Einheit sitzt an der Zahl statt in einer eigenen Zeile. Kleiner und
-     ruhiger, damit die Zahl der Held bleibt. */
-  .tage small{
-    font-size:.32em; font-weight:400; letter-spacing:.02em; color:var(--muted);
-  }
-
-  /* ---------- Spruch ---------- */
-  .spruch .art{
-    font-size:10.5px; letter-spacing:.18em; text-transform:uppercase;
-    color:var(--air); font-weight:600; margin-bottom:9px;
-  }
-  .spruch blockquote{
-    margin:0; font-size:17px; line-height:1.55; text-wrap:balance; max-width:56ch;
-  }
-
-  /* ---------- Mach doch lieber ----------
-     Sieht aus wie die Spruchkarte, hat aber einen Knopf: die Tagesweisheit
-     steht fest, die Alternativen sollen durchblätterbar sein. Deshalb sind
-     es zwei Karten und nicht eine. */
-  .stattdessen .art{ color:var(--muted); }
-  .stattdessen .art .wo{ color:var(--air); }
-  .stattdessen blockquote{ font-size:16px; }
-  .st-knopf{
-    margin-top:15px; width:100%;
-    padding:11px 10px; min-height:0; border-radius:9px;
-    border:1px solid rgba(98,214,174,.4);
-    background:rgba(98,214,174,.09);
-    color:var(--air);
-    font-size:13px; font-weight:600; letter-spacing:.02em;
-  }
-  .st-knopf:hover{ background:rgba(98,214,174,.16); border-color:var(--air); }
-
-  /* Beim Blättern kurz aufblitzen, damit man sieht, dass sich etwas getan
-     hat. Ohne das wirkt ein Textwechsel auf dem Handy wie ein Aussetzer. */
-  @keyframes stFrisch{
-    0%   { opacity:.25; transform:translateY(4px); }
-    100% { opacity:1;   transform:none; }
-  }
-  .stattdessen.frisch blockquote,
-  .stattdessen.frisch .art{ animation:stFrisch .32s ease-out 1; }
-  @media (prefers-reduced-motion:reduce){
-    .stattdessen.frisch blockquote,
-    .stattdessen.frisch .art{ animation:none; }
-  }
-
-  /* Im Krisenfenster steht der Vorschlag unter dem Grund. Kein eigener
-     Knopf — „Noch einen Grund“ wechselt beides zusammen. */
-  .kr-statt{
-    margin:16px auto 0; max-width:46ch;
-    padding-top:14px; border-top:1px solid var(--line);
-    font-size:14.5px; line-height:1.6; color:var(--muted);
-  }
-  .kr-statt b{ color:var(--air); font-weight:600; }
-
-  /* ---------- Kennzahlen ---------- */
-  .kacheln{
-    display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
-    gap:1px; background:var(--line-soft);
-    border:1px solid var(--line); border-radius:14px; overflow:hidden;
-    margin:0 0 16px;
-  }
-  .kachel{ background:var(--surface); padding:18px 20px; }
-  .kachel .k{
-    font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint);
-  }
-  .kachel .v{
-    margin-top:8px; font-size:27px; font-weight:600; letter-spacing:-.025em;
-    font-variant-numeric:tabular-nums;
-  }
-  .kachel .n{ margin-top:3px; font-size:12.5px; color:var(--muted); }
-  .kachel.geld .v{ color:var(--brass); }
-  .kachel.zeit .v{ color:var(--air); }
-
-  /* ---------- Meilensteine ---------- */
-  .meilen{ list-style:none; margin:0; padding:0; }
-  .meilen li{ border-bottom:1px dashed var(--line); }
-  .meilen li:last-child{ border-bottom:none; }
-  .meilen li.rest{
-    padding:11px 2px; font-size:12px; color:var(--faint); letter-spacing:.06em;
-  }
-  .meilen .punkt{
-    width:11px; height:11px; border-radius:50%; align-self:center;
-    border:1.5px solid var(--line); background:none;
-  }
-  .meilen li.da .punkt{ background:var(--air); border-color:var(--air); }
-  .meilen .was{ font-size:14px; color:var(--muted); }
-  .meilen li.da .was{ color:var(--text); }
-  .meilen .wann{
-    font-size:11.5px; letter-spacing:.1em; text-transform:uppercase;
-    color:var(--faint); font-variant-numeric:tabular-nums; white-space:nowrap;
-  }
-  .meilen li.da .wann{ color:var(--air); }
-
-  /* Frisch freigeschaltet: leuchtet einmal kurz auf, wenn der Tag umschlägt
-     und die Seite gerade offen ist. Das ist der Moment der Belohnung. */
-  @keyframes frischFrei{
-    0%   { background:var(--air-glow); }
-    100% { background:transparent; }
-  }
-  .meilen li.frisch{ animation:frischFrei 3s ease-out 1; border-radius:8px; }
-  @media (prefers-reduced-motion:reduce){ .meilen li.frisch{ animation:none; } }
-
-  /* Jede Zeile ist ein Knopf. Angetippt zeigt sie im Tagesfenster, was an
-     genau diesem Tag zusammengekommen ist. Vorher hingen diese Fenster an
-     den Feldern im Block „Erfolge“; der ist weg, die Funktion bleibt.
-     Das Raster sitzt deshalb am Knopf und nicht mehr am Listeneintrag —
-     sonst wäre die Trefferfläche der schmale Streifen um den Text. */
-  .meilen .mz{
-    width:100%; margin:0;
-    display:grid; grid-template-columns:18px 1fr auto; gap:10px;
-    align-items:baseline; padding:11px 2px;
-    background:none; border:none; border-radius:8px;
-    text-align:left; font:inherit; color:inherit; cursor:pointer;
-  }
-  /* Der Pfeil haengt am Tagesetikett und steht nicht in einer eigenen
-     Spalte. Als eigene Spalte war er ein blasser Strich am Kartenrand, weit
-     weg vom Text und ohne erkennbaren Bezug; hier liest sich „TAG 9 ›“ als
-     eine Marke, die man antippt. */
-  .meilen .pfeil{
-    font-style:normal; margin-left:5px; font-size:14px; color:var(--air);
-    display:inline-block; transition:transform .15s;
-  }
-  .meilen .mz:hover .pfeil{ color:var(--air); transform:translateX(2px); }
-  .meilen .mz:hover .was{ color:var(--text); }
-  .meilen .mz:focus-visible{ outline:2px solid var(--air); outline-offset:1px; }
-
-  /* Der Rest der Tage. Sechs Einträge waren der größte Block der ganzen
-     Seite — ein Viertel ihrer Höhe für eine Liste, die nur zurückblickt.
-     Jetzt stehen drei da, der Rest kommt auf Wunsch. */
-  .mehr-tage{
-    display:block; width:100%; margin:13px 0 0; padding:10px;
-    background:none; border:1px dashed var(--line); border-radius:9px;
-    color:var(--faint); font-size:12px; letter-spacing:.06em;
-    font-family:inherit; cursor:pointer;
-  }
-  .mehr-tage:hover{ color:var(--air); border-color:var(--air); }
-
-  /* ---------- Zwischenüberschriften ----------
-     Kein Rahmen, keine Fläche, keine eigene Farbe: sie sollen gliedern und
-     nicht mitkonkurrieren. Der Abstand nach oben ist größer als der nach
-     unten, damit die Zeile zu dem gehört, was ihr folgt. */
-  .gruppe-titel{
-    margin:28px 4px 11px;
-    font-size:10px; letter-spacing:.18em; text-transform:uppercase;
-    color:var(--faint); font-weight:600;
-  }
-  .gruppe-titel:first-child{ margin-top:0; }
-  /* Ein Abschnitt ohne Inhalt wird ganz ausgeblendet, statt eine leere
-     Überschrift mit Trennstrich stehen zu lassen. Deshalb hier eine Regel,
-     die das hidden-Attribut auch dann durchsetzt, wenn ein Element sonst
-     eine eigene Anzeigeart hätte. */
-  [hidden]{ display:none !important; }
-
-  /* ---------- Nächste Freischaltung ----------
-     Die Karte ist bewusst die auffälligste auf der Seite: Sie zeigt nicht,
-     was war, sondern was gleich kommt — mit laufendem Countdown und einem
-     Balken, der sich sichtbar füllt. */
-  .nx-kopf{
-    font-size:10.5px; letter-spacing:.18em; text-transform:uppercase;
-    color:var(--air); font-weight:600;
-  }
-  .nx-zeit{
-    margin-top:11px; font-size:clamp(24px,5.4vw,31px); font-weight:600;
-    letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.15;
-  }
-  .nx-zeit span{ color:var(--air); }
-  .nx-was{ margin-top:4px; font-size:14.5px; color:var(--muted); }
-  .nx-was b{ color:var(--text); font-weight:600; }
-  /* 24 Segmente, eines je Stunde. Ein durchgehender Balken zeigt nur den
-     Endpunkt; einzelne Riegel machen jede Stunde zu einem eigenen kleinen
-     Ziel. Das laufende Segment füllt sich minütlich von links und pulst
-     dabei leicht — der Rest liegt dunkel daneben. */
-  .nx-segmente{
-    margin-top:18px;
-    display:grid;
-    grid-template-columns:repeat(24, 1fr);
-    gap:3px;
-  }
-  .nx-segmente i{
-    height:15px;
-    border-radius:2px;
-    background:var(--surface-2);
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,.035);
-    transition:background .45s ease, box-shadow .45s ease;
-  }
-  .nx-segmente i.an{
-    background:var(--air);
-    box-shadow:0 0 7px rgba(98,214,174,.5);
-  }
-  .nx-segmente i.jetzt{
-    box-shadow:0 0 10px rgba(98,214,174,.75);
-    animation:segPuls 2.4s ease-in-out infinite;
-  }
-  @keyframes segPuls{
-    0%,100%{ filter:brightness(1); }
-    50%    { filter:brightness(1.5); }
-  }
-  @media (prefers-reduced-motion:reduce){
-    .nx-segmente i.jetzt{ animation:none; }
-  }
-  .nx-stunden{
-    margin-top:10px; font-size:12px; color:var(--faint);
-    letter-spacing:.06em; font-variant-numeric:tabular-nums;
-  }
-  .nx-stunden span{ color:var(--air); font-weight:600; }
-  .nx-belohnung{
-    margin:17px 0 0; padding-left:15px;
-    border-left:2px solid var(--line);
-    font-size:15px; line-height:1.55; color:var(--muted);
-    text-wrap:balance;
-  }
-  .h2-zahl{ color:var(--air); letter-spacing:0; }
-
-  /* ---------- Trophäen ----------
-     Bewusst wenige und bewusst rund: Medaillen, die man der Reihe nach
-     abarbeitet. Geholte leuchten, die nächste wartet mit offenem Ring, der
-     Rest liegt dunkel.
-
-     Vorher stand die Reihe in einer waagerechten Rolle. Acht Scheiben
-     brauchen 690 Pixel, die Karte hat 299 — auf dem Handy war ab der
-     vierten Schluss, und zwar mitten in der Scheibe. Das sah nicht nach
-     „wisch mich“ aus, sondern nach abgeschnitten, und genau so wurde es
-     auch gemeldet.
-
-     Jetzt ein Raster, das sich selbst aufteilt: auf dem Handy vier und
-     vier, auf breiten Fenstern alle acht in einer Reihe. Nichts liegt mehr
-     ausserhalb des Bildes, und es gibt nichts zu wischen. */
-  .trophaeen{
-    list-style:none; margin:0; padding:4px 2px 2px;
-    display:grid; grid-template-columns:repeat(auto-fit, minmax(60px, 1fr));
-    gap:15px 8px;
-  }
-  .trophaeen li{ text-align:center; min-width:0; }
-
-  /* Die Scheibe selbst ist nur der Kern. Der Ring aussen herum ist die
-     eigentliche Anzeige: beim nächsten Ziel füllt er sich anteilig, bei
-     geholten läuft ein Lichtpunkt herum — versetzt von links nach rechts,
-     damit die Reihe wie eine Laufleiste wirkt. */
-  .tr-scheibe{
-    position:relative;
-    display:grid; place-items:center;
-    width:50px; height:50px; margin:0 auto 9px;
-    border-radius:50%; font-size:17px; line-height:1;
-    background:var(--surface);
-    color:var(--faint);
-    transition:color .3s, background .3s;
-  }
-  .tr-scheibe::before,
-  .tr-scheibe::after{
-    content:""; position:absolute; inset:-4px;
-    border-radius:50%;
-    pointer-events:none;
-    -webkit-mask:radial-gradient(closest-side, transparent 78%, #000 79%);
-            mask:radial-gradient(closest-side, transparent 78%, #000 79%);
-  }
-  .tr-scheibe::before{ background:rgba(255,255,255,.07); }   /* die Spur */
-
-  /* Geholt: voller Messingring plus umlaufender Lichtpunkt */
-  .trophaeen li.geholt .tr-scheibe{
-    background:linear-gradient(160deg, rgba(217,169,79,.26), rgba(217,169,79,.06));
-    color:var(--brass);
-  }
-  .trophaeen li.geholt .tr-scheibe::before{
-    background:rgba(217,169,79,.55);
-  }
-  .trophaeen li.geholt .tr-scheibe::after{
-    background:conic-gradient(transparent 0deg, rgba(255,231,178,.95) 34deg, transparent 86deg);
-    animation:ringLauf 3.2s linear infinite;
-    animation-delay:var(--verzug, 0s);
-  }
-  @keyframes ringLauf{ to{ transform:rotate(360deg); } }
-
-  /* Als Nächstes dran: der Ring zeigt, wie weit es bis dahin noch ist */
-  .trophaeen li.dran .tr-scheibe{
-    color:var(--air);
-    box-shadow:0 0 12px var(--air-glow);
-  }
-  .trophaeen li.dran .tr-scheibe::after{
-    background:conic-gradient(var(--air) calc(var(--fortschritt, 0) * 1%), transparent 0);
-  }
-
-  @media (prefers-reduced-motion:reduce){
-    .trophaeen li.geholt .tr-scheibe::after{ animation:none; }
-  }
-  .tr-name{
-    display:block; font-size:11px; letter-spacing:.04em;
-    color:var(--faint); font-variant-numeric:tabular-nums;
-  }
-  .trophaeen li.geholt .tr-name{ color:var(--brass); }
-  .trophaeen li.dran .tr-name{ color:var(--air); }
-
-
-  .tr-text{
-    margin:14px 2px 0; font-size:13.5px; color:var(--muted);
-    max-width:60ch;
-  }
-
-
-  /* Die Wellen-Trophäen tragen Minze statt Messing: Zeit ist Messing,
-     Standhaftigkeit ist Atem. So sind die beiden Reihen auf einen Blick
-     auseinanderzuhalten. */
-  .trophaeen.wellen li.geholt .tr-scheibe{
-    border-color:transparent;
-    background:linear-gradient(160deg, rgba(98,214,174,.26), rgba(98,214,174,.06));
-    color:var(--air);
-  }
-  .trophaeen.wellen li.geholt .tr-scheibe::before{ background:rgba(98,214,174,.55); }
-  .trophaeen.wellen li.geholt .tr-scheibe::after{
-    background:conic-gradient(transparent 0deg, rgba(198,255,236,.95) 34deg, transparent 86deg);
-  }
-  .trophaeen.wellen li.geholt .tr-name{ color:var(--air); }
-
-
-  /* ---------- Tagesfenster ----------
-     Der Erfolg eines Tages stand vorher als Textzeile unter dem ganzen
-     Block — bei fuenf Baenderzeilen und zwei Reihen Chips also weit
-     entfernt von dem Feld, das man angetippt hatte. Dass beides
-     zusammengehoert, war nicht zu erkennen.
-
-     Jetzt oeffnet ein Tipper ein eigenes Fenster ueber der Seite. Damit ist
-     der Zusammenhang eindeutig, und es gibt Platz fuer die Zahlen, statt
-     sie in einen Satz zu quetschen. */
-  .tagfenster{
-    position:fixed; inset:0; z-index:60;
-    display:grid; place-items:center;
-    padding:24px 18px;
-    background:rgba(5,11,9,.82);
-    -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
-    animation:tfAuf .18s ease-out;
-  }
-  .tagfenster[hidden]{ display:none; }
-  @keyframes tfAuf{ from{ opacity:0; } }
-
-  .tf-inhalt{
-    width:100%; max-width:22rem;
-    background:var(--surface); border:1px solid var(--line);
-    border-radius:16px; padding:24px 22px 20px;
-    text-align:center; position:relative;
-    animation:tfHoch .22s cubic-bezier(.2,.9,.3,1);
-  }
-  @keyframes tfHoch{ from{ transform:translateY(14px) scale(.97); opacity:0; } }
-
-  .tf-zu{
-    position:absolute; top:8px; right:8px;
-    width:36px; height:36px; padding:0;
-    background:none; border:none; border-radius:50%;
-    color:var(--faint); font-size:20px; line-height:1; cursor:pointer;
-  }
-  .tf-zu:hover{ color:var(--text); background:var(--surface-2); }
-
-  .tf-marke{
-    font-size:10px; letter-spacing:.18em; text-transform:uppercase;
-    color:var(--faint); font-weight:600;
-  }
-  .tf-marke.da{ color:var(--brass); }
-  .tf-tag{
-    margin:5px 0 2px; font-size:27px; font-weight:600; letter-spacing:-.02em;
-    color:var(--text);
-  }
-  .tf-titel{ font-size:14px; color:var(--air); margin-bottom:18px; }
-
-  .tf-zahlen{
-    display:grid; grid-template-columns:1fr 1fr; gap:1px;
-    background:var(--line-soft); border:1px solid var(--line);
-    border-radius:12px; overflow:hidden; margin-bottom:16px;
-  }
-  .tf-zahlen div{ background:var(--surface-2); padding:14px 8px; }
-  .tf-zahlen .k{
-    font-size:9.5px; letter-spacing:.13em; text-transform:uppercase; color:var(--faint);
-  }
-  .tf-zahlen .v{
-    margin-top:6px; font-size:22px; font-weight:600; letter-spacing:-.02em;
-    font-variant-numeric:tabular-nums;
-  }
-  .tf-zahlen .zig .v{ color:var(--air); }
-  .tf-zahlen .geld .v{ color:var(--brass); }
-
-  .tf-satz{ font-size:13.5px; line-height:1.6; color:var(--muted); }
-  .tf-satz b{ color:var(--text); font-weight:600; }
-
-  @media (prefers-reduced-motion:reduce){
-    .tagfenster, .tf-inhalt{ animation:none; }
-  }
-
-  /* ---------- Feuerwerk ----------
-     Wenn ein Tag umschlaegt und die Seite gerade offen ist.
-
-     Die erste Fassung waren achtzehn Punkte von sechs Pixeln auf einer 275
-     Pixel hohen Karte — das war ein Nieseln, kein Knall. Jetzt drei
-     versetzte Salven, jede mit Blitz, Druckwelle und rund zwanzig Funken,
-     dazu Streifen statt nur Punkten und ein kurzer Satz der grossen Zahl.
-
-     Alles liegt in der Zaehlerkarte und nicht ueber der Seite: die
-     Belohnung gehoert zu der Zahl, die sich gerade geaendert hat. */
-  .funken{
-    position:absolute; inset:0; overflow:hidden;
-    pointer-events:none; border-radius:inherit;
-    z-index:0;               /* hinter der Zahl: sie soll lesbar bleiben */
-  }
-
-  /* Der Blitz. Hellt die ganze Karte fuer einen Wimpernschlag auf — das ist
-     der Teil, der aus einem Funkenflug einen Knall macht. */
-  .fw-blitz{
-    position:absolute; inset:0; opacity:0;
-    background:radial-gradient(circle at var(--qx,50%) var(--qy,38%),
-               rgba(255,231,178,.60), rgba(255,231,178,.10) 38%, transparent 66%);
-    animation:fwBlitz 520ms ease-out forwards;
-    animation-delay:var(--spaet, 0ms);
-  }
-  /* Nur die erste Salve blitzt voll. Bei drei gleich hellen Blitzen waere
-     die Karte ueber eine Sekunde milchig und die Zahl darunter kaum noch zu
-     lesen — nachgesehen an einem eingefrorenen Bild. */
-  @keyframes fwBlitz{
-    0%   { opacity:0; }
-    7%   { opacity:var(--hell, 1); }
-    100% { opacity:0; }
-  }
-
-  /* Die Druckwelle: ein duenner Ring, der schnell aufgeht und verblasst. */
-  .fw-ring{
-    position:absolute; left:var(--qx,50%); top:var(--qy,38%);
-    width:18px; height:18px; margin:-9px 0 0 -9px;
-    border-radius:50%; border:2px solid rgba(255,231,178,.95);
-    opacity:0;
-    animation:fwRing 760ms cubic-bezier(.12,.7,.3,1) forwards;
-    animation-delay:var(--spaet, 0ms);
-  }
-  @keyframes fwRing{
-    0%   { transform:scale(.25); opacity:0; }
-    12%  { opacity:.95; }
-    100% { transform:scale(15); opacity:0; }
-  }
-
-  .funken i{
-    position:absolute; left:var(--qx,50%); top:var(--qy,38%);
-    width:var(--gr,5px); height:var(--gr,5px);
-    margin:calc(var(--gr,5px) / -2) 0 0 calc(var(--gr,5px) / -2);
-    border-radius:var(--rund, 50%);
-    opacity:0;
-    animation:funke var(--dauer,1600ms) cubic-bezier(.1,.72,.3,1) forwards;
-    animation-delay:var(--spaet, 0ms);
-  }
-  @keyframes funke{
-    0%   { opacity:0; transform:translate(0,0) rotate(0deg) scale(.3); }
-    8%   { opacity:1; transform:translate(calc(var(--x) * .18), calc(var(--y) * .10)) rotate(20deg) scale(1.25); }
-    62%  { opacity:1; }
-    100% { opacity:0; transform:translate(var(--x), var(--y)) rotate(var(--dreh,180deg)) scale(.55); }
-  }
-
-  /* Die grosse Zahl setzt einmal kurz nach — als haette der Knall sie
-     angestossen. */
-  @keyframes zahlKnall{
-    0%   { transform:scale(1); }
-    16%  { transform:scale(1.13); }
-    46%  { transform:scale(.98); }
-    100% { transform:scale(1); }
-  }
-  .zaehler.knall .tage{ animation:zahlKnall 760ms cubic-bezier(.2,.85,.3,1); }
-
-  /* Der Glückwunsch ersetzt die Überschrift, statt darüber zu schweben.
-
-     Vorher war er absolut gesetzt und lag bei 24 bis 42 Pixeln — in der
-     alten, höheren Karte kein Problem. Seit die Karte nur noch Überschrift
-     und Zahl trägt, sitzt die Überschrift bei 35 Pixeln, und beide lagen
-     übereinander. Als Ersatztext derselben Zeile kann das nicht mehr
-     passieren, egal wie sich die Karte noch ändert. */
-  .zaehler-kopf.glueckwunsch{
-    color:var(--brass);
-    text-shadow:0 0 16px rgba(217,169,79,.65);
-    animation:gwEin 3800ms cubic-bezier(.2,.9,.3,1) forwards;
-  }
-  @keyframes gwEin{
-    0%   { opacity:0; transform:translateY(8px) scale(.9); }
-    14%  { opacity:1; transform:none; }
-    100% { opacity:1; }
-  }
-  /* Und wenn die Überschrift zurückkommt, blendet sie kurz ein statt zu
-     springen. */
-  .zaehler-kopf.zurueck{ animation:kopfZurueck .45s ease-out; }
-  @keyframes kopfZurueck{ from{ opacity:0; } to{ opacity:1; } }
-
-  @media (prefers-reduced-motion:reduce){
-    .funken{ display:none; }
-    .zaehler.knall .tage{ animation:none; }
-    .zaehler-kopf.glueckwunsch, .zaehler-kopf.zurueck{ animation:none; }
-  }
-
-  /* ---------- Geldkarte mit Knopf und Antwort ---------- */
-  .geldkarte .k{
-    font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint);
-  }
-  .geldkarte .v{
-    margin-top:8px; font-size:clamp(28px,6vw,34px); font-weight:600;
-    letter-spacing:-.025em; font-variant-numeric:tabular-nums; color:var(--brass);
-  }
-  .geldkarte .n{ margin-top:3px; font-size:12.5px; color:var(--muted); }
-
-  /* ---------- Münze ----------
-     Füllt sich von unten, bis der nächste Cent dazukommt, und blitzt beim
-     Umschlag einmal auf. Bei zwanzig Zigaretten am Tag dauert eine Füllung
-     etwa anderthalb Minuten — kurz genug, um sie einmal zu Ende zu sehen. */
-  .geld-zeile{ display:flex; align-items:center; gap:16px; }
-  .muenze{
-    position:relative; flex:none;
-    width:40px; height:40px; border-radius:50%;
-    border:1.5px solid rgba(217,169,79,.5);
-    background:rgba(217,169,79,.06);
-    overflow:hidden;
-    display:grid; place-items:center;
-  }
-  .mz-fuell{
-    position:absolute; left:0; right:0; bottom:0;
-    height:calc(var(--fuell, 0) * 100%);
-    background:linear-gradient(180deg, rgba(217,169,79,.9), rgba(217,169,79,.5));
-    transition:height 1s linear;
-  }
-  .mz-zeichen{
-    position:relative;
-    font-size:15px; font-weight:700; color:var(--brass);
-    text-shadow:0 1px 2px rgba(10,20,17,.6);
-  }
-  .muenze.voll{ animation:muenzeVoll .8s ease-out 1; }
-  @keyframes muenzeVoll{
-    0%  { box-shadow:0 0 0 0 rgba(217,169,79,.6);  transform:scale(1); }
-    45% { box-shadow:0 0 0 10px rgba(217,169,79,0); transform:scale(1.16); }
-    100%{ box-shadow:0 0 0 0 rgba(217,169,79,0);   transform:scale(1); }
-  }
-  .mz-note{
-    margin-top:9px; font-size:11.5px; color:var(--faint);
-    letter-spacing:.05em; font-variant-numeric:tabular-nums;
-  }
-  @media (prefers-reduced-motion:reduce){
-    .muenze.voll{ animation:none; }
-    .mz-fuell{ transition:none; }
-  }
-
-  .geld-knopf{
-    margin-top:15px; width:100%;
-    padding:11px 10px; min-height:0;
-    border-radius:9px;
-    border:1px solid rgba(217,169,79,.45);
-    background:rgba(217,169,79,.1);
-    color:var(--brass);
-    font-size:13px; font-weight:600; letter-spacing:.02em;
-  }
-  .geld-knopf:hover{ background:rgba(217,169,79,.18); border-color:var(--brass); }
-  .geld-knopf:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
-
-  /* Die Antwort sitzt in derselben Karte, direkt unter dem Knopf. */
-  .wofuer{
-    position:relative; overflow:hidden;
-    margin-top:16px; padding-top:16px;
-    border-top:1px solid rgba(217,169,79,.28);
-  }
-
-  /* Lichtwisch quer über die Karte, wenn gezogen wird.
-
-     Er stand vorher ohne forwards da. Nach dem Ablauf faellt eine Animation
-     auf den Ausgangszustand zurueck — der Streifen parkte also am linken
-     Rand und blieb dort als helles Rechteck ueber die volle Hoehe stehen,
-     mitten im Text. Bei kurzen Antworten fiel das nicht auf, bei langen
-     schnitt es quer durch.
-
-     Jetzt beginnt er ausserhalb der Karte, endet ausserhalb, und blendet
-     dabei aus. top:0/bottom:0 heisst: er ueberstreicht immer die ganze
-     Antwort, egal wie lang der Text ist. */
-  .wofuer.zieht::before{
-    content:"";
-    position:absolute; top:0; bottom:0; left:-65%; width:65%;
-    background:linear-gradient(105deg, transparent, rgba(255,231,178,.22) 45%, transparent);
-    animation:wisch 1.5s cubic-bezier(.3,0,.2,1) 1 forwards;
-    pointer-events:none;
-  }
-  @keyframes wisch{
-    from{ transform:translateX(0);    opacity:1; }
-    85%  { opacity:1; }
-    to  { transform:translateX(300%); opacity:0; }
-  }
-
-  /* Während der Ziehung blass und leicht unruhig, beim Treffer rastet es ein. */
-  .wf-haupt.flackert{
-    color:var(--faint);
-    opacity:.75;
-    transform:scale(.985);
-  }
-  .wf-haupt.treffer{
-    animation:treffer .5s cubic-bezier(.2,1.5,.4,1) 1;
-    text-shadow:0 0 18px rgba(217,169,79,.35);
-  }
-  @keyframes treffer{
-    0%  { transform:scale(.86); opacity:0; filter:blur(4px); }
-    55% { transform:scale(1.045); opacity:1; filter:blur(0); }
-    100%{ transform:scale(1); }
-  }
-
-  @media (prefers-reduced-motion:reduce){
-    .wofuer.zieht::before{ animation:none; display:none; }
-    .wf-haupt.treffer{ animation:none; }
-  }
-  .wf-kopf{
-    font-size:10.5px; letter-spacing:.18em; text-transform:uppercase;
-    color:var(--brass); font-weight:600;
-  }
-  .wf-haupt{
-    margin-top:9px; font-size:clamp(19px,4.2vw,24px); font-weight:600;
-    letter-spacing:-.02em; line-height:1.25; text-wrap:balance;
-  }
-  .wf-witz, .wf-oder{
-    margin:11px 0 0; font-size:14.5px; line-height:1.55;
-    color:var(--muted); max-width:58ch;
-  }
-  .wf-oder{ color:var(--faint); }
-  /* „Noch 1,02 €, dann ist ein Kabarettabend drin.“ war als Fussnote
-     gesetzt — die blasseste Zeile im Kasten, obwohl sie die motivierendste
-     Angabe traegt. Jetzt ein eigener kleiner Block, und der Betrag steht in
-     Messing. */
-  .wf-fehlt{
-    margin:16px 0 0; padding:12px 14px;
-    border-radius:9px;
-    background:rgba(217,169,79,.07);
-    border:1px solid rgba(217,169,79,.22);
-    font-size:14px; line-height:1.5; color:var(--muted);
-  }
-  .wf-fehlt b{ color:var(--brass); font-weight:600; }
-
-  /* ---------- Einstellungen ---------- */
-  details.mehr{ margin-top:28px; }
-  details.mehr summary{
-    font-size:11.5px; letter-spacing:.16em; text-transform:uppercase;
-    color:var(--muted); cursor:pointer; font-weight:600; padding:8px 0;
-  }
-  details.mehr summary:hover{ color:var(--text); }
-  .mehr-inhalt{ margin-top:10px; }
-  .knopf-zeile{ display:flex; flex-wrap:wrap; gap:9px; margin-top:6px; }
-  .trenner{ height:1px; background:var(--line); margin:22px 0; }
-  .abschnitt-titel{
-    font-size:11px; letter-spacing:.14em; text-transform:uppercase;
-    color:var(--faint); margin-bottom:12px;
-  }
-  .bestzeit{ font-size:13px; color:var(--muted); margin-top:12px; }
-  .bestzeit b{ color:var(--air); }
-
-  /* Fassung, Datum, Urheber — die letzte Zeile in den Einstellungen.
-     Leise gesetzt: sie soll auffindbar sein, wenn jemand danach sucht,
-     und sonst nicht stoeren. */
-  .fassung{
-    margin:0; font-size:11.5px; letter-spacing:.06em; color:var(--faint);
-    font-variant-numeric:tabular-nums;
-  }
-
-  .fuss{
-    margin-top:34px; font-size:12px; color:var(--faint); text-align:center; line-height:1.7;
-  }
-
-  /* ---------- Fußzeile mit den Pflichtangaben ----------
-     Steht als letztes im .wrap, also innerhalb der 88 Pixel Bodenabstand, die
-     den Krisenknopf freihalten — damit verdeckt er die Verweise auch am
-     Scroll-Ende nicht. Nicht ins Menü gelegt: mit vier Reitern scrollt die
-     Leiste auf dem Handy seitwärts und der letzte fällt aus dem Bild. */
-  .rechtsfuss{
-    margin-top:40px; padding-top:20px; border-top:1px solid var(--line);
-    display:flex; justify-content:center; align-items:center; gap:2px;
-  }
-  .rechtsfuss a{
-    padding:7px 10px; border-radius:6px;
-    font-size:10.5px; font-weight:600; letter-spacing:.15em; text-transform:uppercase;
-    color:var(--faint); text-decoration:none;
-    transition:color .15s, background .15s;
-  }
-  .rechtsfuss a:hover{ color:var(--text); background:var(--surface); }
-  .rechtsfuss a:focus-visible{ outline:2px solid var(--air); outline-offset:2px; }
-  .rechtsfuss .punkt{ color:var(--line); font-size:11px; }
-
-  /* ---------- Krisenknopf ----------
-     Klein, rund, in der Ecke und im Ruhezustand halb durchsichtig. Ein
-     dauerhaft sichtbarer Knopf mit Rauch-Bezug ist selbst ein Hinweisreiz;
-     genau die will man beim Aufhören loswerden. Erreichbar bleibt er
-     trotzdem jederzeit — das Rot steckt im Fenster, nicht im Auslöser. */
-  .krisenknopf{
-    position:fixed;
-    right:calc(16px + env(safe-area-inset-right));
-    bottom:calc(16px + env(safe-area-inset-bottom));
-    z-index:20;
-    padding:12px 19px; min-height:46px;
-    border-radius:999px;
-    border:1px solid rgba(217,119,92,.4);
-    background:rgba(18,11,9,.8);
-    backdrop-filter:blur(10px);
-    -webkit-backdrop-filter:blur(10px);
-    color:rgba(240,183,166,.85);
-    font-size:13px; font-weight:600; letter-spacing:.03em; line-height:1;
-    box-shadow:0 4px 18px rgba(0,0,0,.4);
-    opacity:.55;
-    transition:opacity .25s, background .2s, border-color .2s, color .2s;
-  }
-  .krisenknopf:hover,
-  .krisenknopf:active,
-  .krisenknopf:focus-visible{
-    opacity:1;
-    background:rgba(217,119,92,.2);
-    border-color:var(--warn);
-    color:#FFD2C4;
-  }
-  .krisenknopf:focus-visible{ outline:2px solid var(--warn); outline-offset:3px; }
-
-  /* ---------- Krisenfenster ---------- */
-  .krise{
-    position:fixed; inset:0; z-index:30;
-    background:linear-gradient(180deg, #1B0F0C, #0A1411 62%);
-    overflow-y:auto;
-    display:grid; place-items:center;
-    padding:26px 20px 34px;
-  }
-  .krise[hidden]{ display:none; }
-  .krise-inhalt{ width:100%; max-width:520px; text-align:center; }
-
-  .kr-kopf{
-    font-size:10.5px; letter-spacing:.2em; text-transform:uppercase;
-    color:var(--warn); font-weight:600;
-  }
-  .kr-titel{
-    margin:12px 0 0; font-size:clamp(22px,5.4vw,29px); font-weight:600;
-    letter-spacing:-.02em; line-height:1.2; color:var(--text);
-    text-wrap:balance;
-    border:none; padding:0; text-transform:none;
-  }
-
-  /* Atemkreis: vier Sekunden ein, sechs Sekunden aus. */
-  .kr-atem{ margin:30px 0 4px; display:grid; place-items:center; gap:14px; }
-  .kr-kreis{
-    width:150px; height:150px; border-radius:50%;
-    display:grid; place-items:center;
-    border:1.5px solid rgba(98,214,174,.4);
-    background:radial-gradient(circle, var(--air-glow), transparent 70%);
-    color:var(--air); font-size:13px; letter-spacing:.14em; text-transform:uppercase;
-    animation:atemzug 10s ease-in-out infinite;
-  }
-  @keyframes atemzug{
-    0%,100%{ transform:scale(.78); }
-    40%    { transform:scale(1); }
-  }
-  .kr-uhr{
-    font-size:26px; font-weight:300; color:var(--muted);
-    font-variant-numeric:tabular-nums; letter-spacing:.02em;
-  }
-  @media@media (prefers-reduced-motion:reduce){ .kr-kreis{ animation:none; } }
-
-  /* Tonschalter. Bewusst klein und unauffällig: er steht in einem Fenster,
-     das jemand im schwächsten Moment öffnet, und darf dort nichts
-     wegnehmen. Die drei Striche schlagen nur aus, solange der Ton läuft —
-     so sieht man auf einen Blick, ob er an ist, auch bei stumm gestelltem
-     Gerät. */
-  .kr-ton{
-    margin-top:4px; min-height:44px;
-    display:inline-flex; align-items:center; gap:10px;
-    padding:9px 18px; border-radius:999px;
-    background:none; border:1px solid var(--line);
-    color:var(--faint); font-family:inherit;
-    font-size:11.5px; letter-spacing:.14em; text-transform:uppercase;
-  }
-  .kr-ton:hover{ color:var(--muted); border-color:var(--line); }
-  .kr-ton[aria-pressed="true"]{
-    color:var(--air); border-color:rgba(98,214,174,.42);
-    background:var(--air-glow);
-  }
-  .ton-welle{ display:inline-flex; align-items:center; gap:2.5px; height:12px; }
-  .ton-welle i{
-    width:2px; height:3px; border-radius:1px;
-    background:currentColor; transition:height .2s;
-  }
-  .kr-ton[aria-pressed="true"] .ton-welle i{ animation:tonWelle 2.4s ease-in-out infinite; }
-  .kr-ton[aria-pressed="true"] .ton-welle i:nth-child(2){ animation-delay:.3s; }
-  .kr-ton[aria-pressed="true"] .ton-welle i:nth-child(3){ animation-delay:.6s; }
-  @keyframes tonWelle{ 0%,100%{ height:3px; } 45%{ height:12px; } }
-  @media (prefers-reduced-motion:reduce){
-    .kr-ton[aria-pressed="true"] .ton-welle i{ animation:none; height:8px; }
-  }
-
-
-  .kr-stand{
-    margin-top:22px; padding:15px 18px;
-    border-radius:12px; background:rgba(98,214,174,.08);
-    border:1px solid rgba(98,214,174,.22);
-    font-size:15px; line-height:1.6; color:var(--text);
-  }
-  .kr-stand b{ color:var(--air); }
-
-  .kr-fakt{
-    margin:20px auto 0; max-width:46ch;
-    font-size:15.5px; line-height:1.6; color:var(--muted);
-  }
-
-  .kr-knoepfe{
-    margin-top:26px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
-  }
-  .kr-knoepfe button{ flex:1 1 200px; }
-
-  .kr-ehrlich{
-    margin-top:22px; width:100%;
-    background:none; border:none; padding:10px;
-    color:var(--faint); font-size:13px; text-decoration:underline;
-    text-underline-offset:3px;
-  }
-  .kr-ehrlich:hover{ color:var(--warn); }
-
-  /* ---------- Handy ----------
-     Zwei Dinge, die am Schreibtisch nicht auffallen: Antippflächen brauchen
-     mindestens 44 Pixel Höhe, sonst trifft man mit dem Daumen daneben, und die
-     kleinsten Beschriftungen sind auf einem Handydisplay eine Spur zu klein. */
-  @media (max-width:768px){
-    .tabs a{ padding:14px 12px; }
-    details.mehr summary{ padding:14px 0; }
-    .kachel .k, .spruch .art{ font-size:11.5px; }
-    label.feld span, .abschnitt-titel{ font-size:11.5px; }
-    .zeile-check input{ width:20px; height:20px; }
-  }
+/* ---------- Schrift ----------
+   Manrope, selbst gehostet aus schriften/ (SIL Open Font License, über
+   Fontsource). Freundlicher und runder als Space Grotesk, das der Rest der
+   Seite trägt. Variabler Schnitt 200–800, lateinische Teilmenge. Wer hier
+   die Schrift wechselt, ändert auch den Absatz „Keine Einbindung Dritter“
+   in datenschutz.html und den Preload in rauchfrei.html. */
+@font-face{
+  font-family:"Manrope"; font-style:normal; font-weight:200 800;
+  font-display:swap;
+  src:url("../schriften/manrope.woff2") format("woff2-variations");
+}
+
+:root{
+  --grund:        #F2F8FC;
+  --blatt:        #FFFFFF;
+  --linie:        #D6E5F0;
+  --linie-zart:   #E8F1F7;
+  --tinte:        #17324A;
+  --tinte-2:      #4B6478;
+  --tinte-3:      #5F778A;
+  --himmel:       #1667A0;
+  --himmel-hell:  #5DABEC;
+  --luft:         #E3F1FC;
+  --sonne:        #F4B63A;
+  --sonne-text:   #7E5200;
+  --sonne-flaeche:#FFF3D3;
+  --gruen:        #1B7A50;
+  --gruen-hell:   #3FBF84;
+  --koralle:      #C0502F;
+  --schatten:     0 1px 2px rgba(23,50,74,.05), 0 14px 34px -16px rgba(22,103,160,.30);
+  --rund:         22px;
+  --sans: "Manrope", ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+*{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+
+html{ -webkit-text-size-adjust:100%; }
+body{
+  margin:0;
+  background:var(--grund);
+  color:var(--tinte);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+  overflow-x:hidden;
+}
+h1, h2, h3{ margin:0; line-height:1.2; }
+p{ margin:0; }
+
+/* ---------- Menü (wie auf den anderen Seiten, hier hell) ---------- */
+.nav{
+  position:sticky; top:0; z-index:40;
+  height:52px;
+  display:flex; align-items:center;
+  gap:clamp(16px,4vw,40px);
+  padding:0 clamp(14px,4vw,30px);
+  padding-left:max(clamp(14px,4vw,30px), env(safe-area-inset-left));
+  padding-right:max(clamp(14px,4vw,30px), env(safe-area-inset-right));
+  background:rgba(255,255,255,.55);
+  backdrop-filter:blur(14px) saturate(150%);
+  -webkit-backdrop-filter:blur(14px) saturate(150%);
+  border-bottom:1px solid rgba(23,50,74,.08);
+}
+.mark{
+  flex:none; font-size:11px; font-weight:700; letter-spacing:.18em;
+  text-transform:uppercase; color:rgba(23,50,74,.5);
+  white-space:nowrap; -webkit-user-select:none; user-select:none;
+}
+.tabs{ display:flex; gap:4px; margin-left:auto; overflow-x:auto; scrollbar-width:none; }
+.tabs::-webkit-scrollbar{ display:none; }
+.tabs a{
+  flex:none; padding:7px 12px; border-radius:999px;
+  font-size:11px; font-weight:700; letter-spacing:.15em; text-transform:uppercase;
+  color:var(--tinte-2); text-decoration:none; white-space:nowrap;
+  transition:color .15s, background .15s;
+}
+.tabs a:hover{ color:var(--tinte); background:rgba(255,255,255,.7); }
+.tabs a[aria-current="page"]{ color:var(--tinte); background:#fff; box-shadow:0 1px 3px rgba(23,50,74,.12); }
+
+/* ---------- Bühne: der Himmel hinter dem oberen Teil ----------
+   Absolut statt fixed: er scrollt mit weg, statt hinter dem Text zu
+   stehen. Unten läuft er weich in den Grund aus. Der CSS-Verlauf ist der
+   Ersatz, falls WebGL ausfällt — und das erste Bild, bis es läuft. */
+.buehne{
+  position:absolute; left:0; right:0; top:0; z-index:-1;
+  height:clamp(600px, 96svh, 900px);
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 72% 22%, rgba(255,222,150,.9), rgba(255,222,150,0) 32%),
+    linear-gradient(180deg, #5DABEC 0%, #9ED3F7 52%, var(--grund) 100%);
+  -webkit-mask-image:linear-gradient(180deg, #000 78%, transparent 100%);
+          mask-image:linear-gradient(180deg, #000 78%, transparent 100%);
+  pointer-events:none;
+}
+#himmel{
+  position:absolute; inset:0; width:100%; height:100%;
+  display:block; opacity:0; transition:opacity 1.2s ease;
+}
+#himmel.bereit{ opacity:1; }
+
+/* Rauch am ersten Tag. Die Stärke kommt aus dem Skript (--rauch) und
+   nimmt über 24 Stunden auf null ab. Grau auf hellem Himmel. */
+.rauch{
+  position:absolute; inset:0; overflow:hidden;
+  opacity:var(--rauch, 0);
+  transition:opacity 2s linear;
+}
+.rauch::before,
+.rauch::after{
+  content:""; position:absolute; inset:-12%;
+  background-repeat:repeat;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cfilter id='r' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011 0.021' numOctaves='4' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0.52 0 0 0 0 0.55 0 0 0 0 0.57 1.5 0 0 0 -0.68'/%3E%3C/filter%3E%3Crect width='600' height='400' filter='url(%23r)'/%3E%3C/svg%3E");
+  -webkit-mask-image:linear-gradient(to top, #000 10%, rgba(0,0,0,.6) 50%, transparent 92%);
+          mask-image:linear-gradient(to top, #000 10%, rgba(0,0,0,.6) 50%, transparent 92%);
+}
+.rauch::before{ background-size:620px 420px; opacity:.75; animation:rauchZug 38s linear infinite; }
+.rauch::after { background-size:330px 230px; opacity:.5;  animation:rauchZug 23s linear infinite reverse; }
+@keyframes rauchZug{ from{ background-position:0 0; } to{ background-position:-140px -420px; } }
+.rauch i{
+  position:absolute; bottom:-30%;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(128,136,142,.55), rgba(128,136,142,0) 68%);
+  filter:blur(14px);
+  animation-name:schwaden; animation-timing-function:linear; animation-iteration-count:infinite;
+}
+@keyframes schwaden{
+  0%  { transform:translate(0, 20%) scale(.85); opacity:0; }
+  20% { opacity:.9; }
+  100%{ transform:translate(var(--drift, 12px), -170%) scale(1.6); opacity:0; }
+}
+
+/* ---------- Seitenrahmen ----------
+   Unten Platz, damit der Eckknopf am Scroll-Ende nichts verdeckt. */
+/* Kein z-index hier: sonst wäre .wrap ein eigener Stapelkontext, und das
+   Krisenfenster darin läge unter dem Menü. Die Bühne liegt mit -1 dahinter. */
+.wrap{
+  position:relative;
+  max-width:1080px; margin:0 auto;
+  padding:22px 18px 96px;
+  padding-left:max(18px, env(safe-area-inset-left));
+  padding-right:max(18px, env(safe-area-inset-right));
+}
+
+/* ---------- Bausteine ---------- */
+.blatt{
+  background:var(--blatt);
+  border-radius:var(--rund);
+  padding:22px 20px;
+  box-shadow:var(--schatten);
+}
+.blatt-titel{
+  font-size:14px; font-weight:700; color:var(--himmel);
+  margin-bottom:8px;
+}
+.gruppe-titel{
+  font-size:22px; font-weight:800; letter-spacing:-.015em;
+  margin:14px 4px 2px;
+}
+.spalte > .gruppe-titel:first-child{ margin-top:6px; }
+
+button{
+  font:inherit; font-weight:700; cursor:pointer;
+  border-radius:999px; border:1.5px solid var(--linie);
+  background:var(--blatt); color:var(--tinte);
+  padding:11px 20px; min-height:46px;
+  transition:background .15s, border-color .15s, color .15s, transform .1s;
+}
+button:hover{ border-color:var(--himmel-hell); }
+button:active{ transform:translateY(1px); }
+button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible{
+  outline:3px solid var(--himmel-hell); outline-offset:2px;
+}
+.haupt{ background:var(--himmel); border-color:var(--himmel); color:#fff; }
+.haupt:hover{ background:#125C90; border-color:#125C90; }
+.breit{ width:100%; }
+.leise{ background:none; border-color:transparent; color:var(--tinte-2); }
+.leise:hover{ color:var(--tinte); border-color:var(--linie); }
+.gefahr{ color:var(--koralle); }
+.gefahr:hover{ border-color:var(--koralle); }
+
+input[type=text], input[type=number], input[type=datetime-local]{
+  width:100%; font:inherit; font-weight:600;
+  padding:12px 14px; border-radius:14px; min-height:48px;
+  border:1.5px solid var(--linie); background:#FAFDFF; color:var(--tinte);
+}
+input:focus{ outline:none; border-color:var(--himmel-hell); box-shadow:0 0 0 4px rgba(93,171,236,.2); }
+label.feld{ display:block; margin-bottom:16px; }
+label.feld > span{
+  display:block; margin-bottom:6px;
+  font-size:14px; font-weight:700; color:var(--tinte-2);
+}
+.feld-paar{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.feld-paar label.feld > span{ min-height:2.6em; display:flex; align-items:flex-end; line-height:1.3; }
+.feldhilfe{
+  display:block; margin:-6px 0 18px;
+  font-size:13.5px; line-height:1.5; color:var(--tinte-3); font-weight:500;
+}
+label.feld .feldhilfe{ margin:7px 0 0; }
+.hinweis{
+  margin-top:16px; padding:12px 14px; border-radius:14px;
+  background:var(--luft);
+  font-size:14px; color:var(--tinte-2);
+}
+.fehler{ margin-top:12px; color:var(--koralle); font-size:14px; font-weight:600; min-height:22px; }
+.leise-meldung{ margin:0; align-self:center; color:var(--gruen); }
+
+/* ---------- Ersteinrichtung ---------- */
+.einrichten{ max-width:460px; margin:min(6vh,48px) auto 0; }
+.einrichten-kopf{ text-align:center; margin-bottom:22px; padding:0 6px; }
+.einrichten-kopf h1{
+  font-size:clamp(44px,13vw,64px); font-weight:800; letter-spacing:-.04em;
+  line-height:1;
+}
+.einrichten-kopf p{
+  margin:14px auto 0; max-width:30ch;
+  font-size:17px; font-weight:600; color:var(--tinte);
+  text-wrap:balance;
+}
+.formular{ padding:24px 20px; }
+
+/* =====================================================================
+   Der Zähler: Tageszahl im Ring aus 24 Stunden
+   ===================================================================== */
+.zaehler{
+  --ring:min(78vw, 330px);
+  position:relative;
+  display:flex; flex-direction:column; align-items:center;
+  text-align:center;
+  padding:6px 0 30px;
+}
+.zaehler-kopf{
+  font-size:19px; font-weight:800; letter-spacing:-.01em;
+  color:var(--tinte);
+  text-shadow:0 1px 12px rgba(255,255,255,.55);
+}
+
+.ring{
+  position:relative;
+  width:var(--ring); height:var(--ring);
+  margin:14px 0 18px;
+}
+
+/* 24 Striche im Kreis. Jeder steht oben und wird um die Ringmitte an
+   seinen Platz gedreht; --i kommt aus dem Skript. */
+.nx-segmente{ position:absolute; inset:0; }
+.nx-segmente i{
+  position:absolute; left:50%; top:0;
+  width:7px; margin-left:-3.5px;
+  height:calc(var(--ring) * .12);
+  border-radius:99px;
+  transform-origin:50% calc(var(--ring) / 2);
+  transform:rotate(calc(var(--i) * 15deg));
+  background:rgba(22,103,160,.16);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);
+  animation:strichEin .6s cubic-bezier(.2,.9,.3,1.3) both;
+  animation-delay:calc(var(--i) * 28ms);
+}
+@keyframes strichEin{
+  from{ opacity:0; transform:rotate(calc(var(--i) * 15deg)) translateY(-14px) scaleY(.3); }
+}
+.nx-segmente i.an{
+  background:linear-gradient(to top, #FFFFFF, #FFF1C4);
+  box-shadow:0 0 12px rgba(255,200,90,.85), 0 0 0 1px rgba(255,255,255,.9);
+}
+/* Die laufende Stunde füllt sich von innen nach außen. */
+.nx-segmente i.jetzt{
+  background:linear-gradient(to top,
+    #FFD36B calc(var(--fuell, 0) * 100%), rgba(22,103,160,.16) calc(var(--fuell, 0) * 100%));
+  box-shadow:0 0 14px rgba(255,200,90,.95);
+  animation:strichEin .6s cubic-bezier(.2,.9,.3,1.3) both, strichPuls 2.4s ease-in-out .8s infinite;
+  animation-delay:calc(var(--i) * 28ms), calc(var(--i) * 28ms + .7s);
+}
+@keyframes strichPuls{ 50%{ filter:brightness(1.18) saturate(1.3); } }
+
+/* Die Glasscheibe in der Mitte trägt die Zahl und hält sie vor den
+   ziehenden Wolken lesbar. */
+.ring-glas{
+  position:absolute; inset:17%;
+  border-radius:50%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:rgba(255,255,255,.66);
+  backdrop-filter:blur(14px) saturate(160%);
+  -webkit-backdrop-filter:blur(14px) saturate(160%);
+  border:1.5px solid rgba(255,255,255,.9);
+  box-shadow:0 20px 50px -18px rgba(22,80,140,.45), inset 0 -10px 30px rgba(93,171,236,.12);
+  container-type:inline-size;
+}
+.tage{
+  font-weight:800; line-height:.95; letter-spacing:-.05em;
+  font-size:36cqi;
+  color:var(--tinte);
+}
+.tage[data-stellen="3"]{ font-size:31cqi; }
+.tage[data-stellen="4"]{ font-size:25cqi; }
+.tage[data-stellen="5"]{ font-size:20cqi; }
+.tage small{
+  display:block; margin-top:4px;
+  font-size:max(15px, 8cqi); font-weight:700; letter-spacing:0;
+  color:var(--tinte-2);
+}
+.nx-stunden{
+  margin-top:8px;
+  font-size:max(12px, 5.6cqi); font-weight:600; color:var(--tinte-2);
+}
+.nx-stunden span{ color:var(--himmel); font-weight:800; }
+
+/* Countdown als Glas-Pille unter dem Ring. */
+.naechstes{
+  display:flex; flex-direction:column; align-items:center; gap:1px;
+  padding:12px 22px;
+  border-radius:24px;
+  background:rgba(255,255,255,.72);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  box-shadow:0 10px 30px -14px rgba(22,80,140,.45);
+}
+.nx-zeit{ font-size:clamp(18px,5vw,22px); font-weight:800; letter-spacing:-.01em; }
+.nx-zeit span{ color:var(--himmel); }
+.nx-was{ font-size:15px; font-weight:600; color:var(--tinte-2); }
+.nx-was b{ color:var(--tinte); font-weight:800; }
+
+/* ---------- Feuerwerk beim neuen Tag ----------
+   Liegt im Zähler, hinter der Zahl. Drei Salven aus Blitz, Druckwelle und
+   Funken; die Farben setzt das Skript. */
+.funken{
+  position:absolute; inset:-20px -10px 0; overflow:visible;
+  pointer-events:none; z-index:0;
+}
+.zaehler > .zaehler-kopf, .zaehler > .ring, .zaehler > .naechstes{ position:relative; z-index:1; }
+.fw-blitz{
+  position:absolute; inset:0; opacity:0;
+  background:radial-gradient(circle at var(--qx,50%) var(--qy,38%),
+             rgba(255,236,170,.85), rgba(255,236,170,.15) 36%, transparent 62%);
+  animation:fwBlitz 520ms ease-out forwards;
+  animation-delay:var(--spaet, 0ms);
+}
+@keyframes fwBlitz{ 0%{ opacity:0; } 7%{ opacity:var(--hell, 1); } 100%{ opacity:0; } }
+.fw-ring{
+  position:absolute; left:var(--qx,50%); top:var(--qy,38%);
+  width:18px; height:18px; margin:-9px 0 0 -9px;
+  border-radius:50%; border:2.5px solid rgba(255,206,90,.95);
+  opacity:0;
+  animation:fwRing 760ms cubic-bezier(.12,.7,.3,1) forwards;
+  animation-delay:var(--spaet, 0ms);
+}
+@keyframes fwRing{
+  0%  { transform:scale(.25); opacity:0; }
+  12% { opacity:.95; }
+  100%{ transform:scale(15); opacity:0; }
+}
+.funken i{
+  position:absolute; left:var(--qx,50%); top:var(--qy,38%);
+  width:var(--gr,5px); height:var(--gr,5px);
+  margin:calc(var(--gr,5px) / -2) 0 0 calc(var(--gr,5px) / -2);
+  border-radius:var(--rund, 50%);
+  opacity:0;
+  animation:funke var(--dauer,1600ms) cubic-bezier(.1,.72,.3,1) forwards;
+  animation-delay:var(--spaet, 0ms);
+}
+@keyframes funke{
+  0%  { opacity:0; transform:translate(0,0) rotate(0deg) scale(.3); }
+  8%  { opacity:1; transform:translate(calc(var(--x) * .18), calc(var(--y) * .10)) rotate(20deg) scale(1.25); }
+  62% { opacity:1; }
+  100%{ opacity:0; transform:translate(var(--x), var(--y)) rotate(var(--dreh,180deg)) scale(.55); }
+}
+@keyframes zahlKnall{
+  0%  { transform:scale(1); }
+  16% { transform:scale(1.14); }
+  46% { transform:scale(.98); }
+  100%{ transform:scale(1); }
+}
+.zaehler.knall .tage{ animation:zahlKnall 760ms cubic-bezier(.2,.85,.3,1); }
+.zaehler-kopf.glueckwunsch{
+  color:var(--sonne-text);
+  animation:gwEin 3800ms cubic-bezier(.2,.9,.3,1) forwards;
+}
+@keyframes gwEin{
+  0%  { opacity:0; transform:translateY(8px) scale(.9); }
+  14% { opacity:1; transform:none; }
+  100%{ opacity:1; }
+}
+.zaehler-kopf.zurueck{ animation:kopfZurueck .45s ease-out; }
+@keyframes kopfZurueck{ from{ opacity:0; } to{ opacity:1; } }
+
+/* =====================================================================
+   Inhalt unter dem Himmel
+   ===================================================================== */
+.spalten{ display:grid; gap:16px; }
+.spalte{ display:flex; flex-direction:column; gap:16px; min-width:0; }
+
+@media (min-width:900px){
+  .wrap{ padding-top:30px; }
+  .zaehler{ --ring:380px; padding-bottom:44px; }
+  .zaehler-kopf{ font-size:22px; }
+  .spalten{ grid-template-columns:1fr 1fr; gap:24px; align-items:start; }
+  .spalte{ gap:20px; }
+  /* Rechts steht nur „Geschafft“. Ist dort noch nichts zu sehen (die ersten
+     Stunden, ohne überstandene Welle), wird es eine schmale Spalte in der
+     Mitte statt einer halben Seite Leere. */
+  .spalten:has(#blockStand[hidden]):has(#blockFrei[hidden]){
+    grid-template-columns:minmax(0, 560px); justify-content:center;
+  }
+  .spalten:has(#blockStand[hidden]):has(#blockFrei[hidden]) ~ details.mehr{
+    max-width:560px; margin-left:auto; margin-right:auto;
+  }
+}
+
+/* ---------- Als Nächstes ---------- */
+.vorschau{ border-left:5px solid var(--himmel-hell); }
+.nx-belohnung{
+  margin:0; font-size:17px; line-height:1.55; font-weight:600;
+  text-wrap:pretty;
+}
+
+/* ---------- Gespart ---------- */
+.geldkarte{
+  border-radius:var(--rund);
+  padding:22px 20px;
+  background:linear-gradient(155deg, #FFF8E4 0%, #FFE9AE 100%);
+  box-shadow:0 1px 2px rgba(126,82,0,.06), 0 16px 36px -18px rgba(200,140,20,.55);
+}
+.geldkarte .blatt-titel{ color:var(--sonne-text); }
+.geld-zeile{ display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.geldkarte .v{
+  font-size:clamp(36px,10vw,46px); font-weight:800; letter-spacing:-.035em; line-height:1.05;
+  color:#5C3C00;
+}
+.geldkarte .n{ margin-top:4px; font-size:15px; font-weight:600; color:var(--sonne-text); }
+.muenze{
+  position:relative; flex:none;
+  width:54px; height:54px; border-radius:50%;
+  border:2px solid rgba(190,130,10,.55);
+  background:rgba(255,255,255,.55);
+  overflow:hidden;
+  display:grid; place-items:center;
+  box-shadow:inset 0 2px 6px rgba(126,82,0,.12);
+}
+.mz-fuell{
+  position:absolute; left:0; right:0; bottom:0;
+  height:calc(var(--fuell, 0) * 100%);
+  background:linear-gradient(180deg, #FFD56A, #F0A920);
+  transition:height 1s linear;
+}
+.mz-zeichen{ position:relative; font-size:20px; font-weight:800; color:#6B4500; }
+.muenze.voll{ animation:muenzeVoll .8s ease-out 1; }
+@keyframes muenzeVoll{
+  0%  { box-shadow:0 0 0 0 rgba(244,182,58,.7);  transform:scale(1); }
+  45% { box-shadow:0 0 0 12px rgba(244,182,58,0); transform:scale(1.16); }
+  100%{ box-shadow:0 0 0 0 rgba(244,182,58,0);   transform:scale(1); }
+}
+.mz-note{ margin-top:6px; font-size:13px; font-weight:600; color:var(--sonne-text); opacity:.85; }
+.geld-knopf{
+  margin-top:16px; width:100%;
+  border:0; background:rgba(255,255,255,.75); color:#5C3C00;
+}
+.geld-knopf:hover{ background:#fff; }
+.geld-knopf:focus-visible{ outline-color:var(--sonne); }
+
+.wofuer{
+  position:relative; overflow:hidden;
+  margin-top:16px; padding:16px; border-radius:16px;
+  background:rgba(255,255,255,.7);
+}
+.wofuer.zieht::before{
+  content:""; position:absolute; top:0; bottom:0; left:-65%; width:65%;
+  background:linear-gradient(105deg, transparent, rgba(255,255,255,.9) 45%, transparent);
+  animation:wisch 1.5s cubic-bezier(.3,0,.2,1) 1 forwards;
+  pointer-events:none;
+}
+@keyframes wisch{
+  from{ transform:translateX(0); opacity:1; }
+  85% { opacity:1; }
+  to  { transform:translateX(300%); opacity:0; }
+}
+.wf-kopf{ font-size:14px; font-weight:700; color:var(--sonne-text); }
+.wf-haupt{
+  margin-top:6px; font-size:clamp(20px,5vw,25px); font-weight:800;
+  letter-spacing:-.02em; line-height:1.25; text-wrap:balance;
+}
+.wf-haupt.flackert{ color:var(--tinte-3); opacity:.75; transform:scale(.985); }
+.wf-haupt.treffer{ animation:treffer .5s cubic-bezier(.2,1.5,.4,1) 1; }
+@keyframes treffer{
+  0%  { transform:scale(.86); opacity:0; filter:blur(4px); }
+  55% { transform:scale(1.045); opacity:1; filter:blur(0); }
+  100%{ transform:scale(1); }
+}
+.wf-witz, .wf-oder{ margin-top:10px; font-size:15px; line-height:1.55; color:var(--tinte-2); }
+.wf-fehlt{
+  margin-top:14px; padding:11px 13px; border-radius:12px;
+  background:var(--sonne-flaeche);
+  font-size:14.5px; line-height:1.5; color:var(--tinte-2);
+}
+.wf-fehlt b{ color:var(--sonne-text); font-weight:800; }
+
+/* ---------- Kennzahlen ---------- */
+.kacheln{
+  display:grid; grid-template-columns:1fr 1fr;
+  background:var(--blatt); border-radius:var(--rund);
+  box-shadow:var(--schatten);
+}
+.kachel{ padding:20px 18px; min-width:0; }
+.kachel + .kachel{ border-left:1.5px solid var(--linie-zart); }
+.kachel .k{ font-size:14px; font-weight:700; color:var(--tinte-2); }
+.kachel .v{
+  margin-top:6px; font-size:clamp(22px,6vw,30px); font-weight:800;
+  letter-spacing:-.03em; line-height:1.15;
+}
+.kachel.zig .v{ color:var(--gruen); }
+.kachel.zeit .v{ color:var(--himmel); }
+.kachel .n{ margin-top:4px; font-size:13px; line-height:1.4; color:var(--tinte-3); font-weight:500; }
+
+/* ---------- Geschafft: Blöcke ---------- */
+.block h3{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  font-size:18px; font-weight:800; margin-bottom:14px;
+}
+.h2-zahl:not(:empty){
+  font-size:13px; font-weight:700;
+  padding:3px 10px; border-radius:99px;
+  background:var(--luft); color:var(--himmel);
+}
+
+/* Standhaft: Medaillen in einem Raster, das sich selbst aufteilt. */
+.trophaeen{
+  list-style:none; margin:0; padding:4px 0 0;
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr));
+  gap:16px 8px;
+}
+.trophaeen li{ text-align:center; min-width:0; }
+.tr-scheibe{
+  position:relative;
+  display:grid; place-items:center;
+  width:52px; height:52px; margin:0 auto 8px;
+  border-radius:50%; font-size:20px; line-height:1;
+  background:var(--linie-zart); color:var(--tinte-3);
+}
+.tr-scheibe::after{
+  content:""; position:absolute; inset:-4px; border-radius:50%;
+  pointer-events:none;
+  -webkit-mask:radial-gradient(closest-side, transparent 80%, #000 81%);
+          mask:radial-gradient(closest-side, transparent 80%, #000 81%);
+}
+.trophaeen li.geholt .tr-scheibe{
+  background:radial-gradient(circle at 35% 30%, #FFF3C4, #F4B63A 70%);
+  color:#7E5200;
+  box-shadow:0 8px 18px -8px rgba(200,140,20,.7);
+}
+.trophaeen li.geholt .tr-scheibe::after{
+  background:conic-gradient(transparent 0deg, rgba(255,255,255,.95) 34deg, transparent 86deg);
+  animation:ringLauf 3.2s linear infinite;
+  animation-delay:var(--verzug, 0s);
+}
+@keyframes ringLauf{ to{ transform:rotate(360deg); } }
+.trophaeen li.dran .tr-scheibe{ background:var(--luft); color:var(--himmel); }
+.trophaeen li.dran .tr-scheibe::after{
+  background:conic-gradient(var(--himmel-hell) calc(var(--fortschritt, 0) * 1%), var(--linie) 0);
+}
+.tr-name{ display:block; font-size:12.5px; font-weight:700; color:var(--tinte-3); line-height:1.3; }
+.trophaeen li.geholt .tr-name{ color:var(--sonne-text); }
+.trophaeen li.dran .tr-name{ color:var(--himmel); }
+.tr-text{ margin-top:16px; font-size:14.5px; color:var(--tinte-2); }
+/* Standhaft ist Atem, nicht Geld: geholte Wellen in Himmelblau. */
+.trophaeen.wellen li.geholt .tr-scheibe{
+  background:radial-gradient(circle at 35% 30%, #E2F3FF, #5DABEC 72%);
+  color:#0E4C7A;
+  box-shadow:0 8px 18px -8px rgba(22,103,160,.6);
+}
+.trophaeen.wellen li.geholt .tr-name{ color:var(--himmel); }
+
+/* Freigeschaltet: eine Zeile je Tag, antippen öffnet das Tagesfenster. */
+.meilen{ list-style:none; margin:0; padding:0; }
+.meilen li + li{ border-top:1.5px solid var(--linie-zart); }
+.meilen li.rest{ padding:12px 4px; font-size:13.5px; color:var(--tinte-3); font-weight:600; }
+.meilen .mz{
+  width:100%; margin:0; min-height:0;
+  display:grid; grid-template-columns:14px 1fr auto; gap:12px;
+  align-items:center; padding:12px 6px;
+  background:none; border:none; border-radius:14px;
+  text-align:left; font:inherit; color:inherit; cursor:pointer;
+}
+.meilen .mz:hover{ background:var(--grund); }
+.meilen .punkt{
+  width:12px; height:12px; border-radius:50%;
+  background:var(--gruen-hell); box-shadow:0 0 0 4px rgba(63,191,132,.18);
+}
+.meilen .was{ font-size:15px; font-weight:600; line-height:1.45; }
+.meilen .wann{
+  font-size:13px; font-weight:800; color:var(--gruen);
+  white-space:nowrap; padding:4px 10px; border-radius:99px;
+  background:rgba(63,191,132,.12);
+}
+.meilen .pfeil{
+  font-style:normal; margin-left:4px; display:inline-block; transition:transform .15s;
+}
+.meilen .mz:hover .pfeil{ transform:translateX(2px); }
+@keyframes frischFrei{ 0%{ background:rgba(255,227,154,.7); } 100%{ background:transparent; } }
+.meilen li.frisch{ animation:frischFrei 3s ease-out 1; border-radius:14px; }
+.mehr-tage{
+  display:block; width:100%; margin-top:12px;
+  background:var(--grund); border:0; color:var(--himmel);
+  font-size:14px;
+}
+.mehr-tage:hover{ background:var(--luft); }
+
+/* ---------- Für zwischendurch ---------- */
+/* Der Tagesspruch steht frei, ohne Blatt — er ist zum Lesen da. */
+.spruch{
+  margin:0; padding:4px 6px 4px 20px; position:relative;
+  border-left:4px solid var(--himmel-hell);
+}
+.spruch .art{ font-size:14px; font-weight:800; color:var(--himmel); margin-bottom:6px; }
+.spruch blockquote{
+  margin:0; font-size:clamp(19px,4.8vw,21px); line-height:1.5; font-weight:700;
+  letter-spacing:-.01em; text-wrap:pretty;
+}
+
+.stattdessen .art{ font-size:14px; font-weight:700; color:var(--tinte-2); margin-bottom:6px; }
+.stattdessen .art .wo{ color:var(--himmel); font-weight:800; }
+.stattdessen{ margin:0; }
+.stattdessen blockquote{ margin:0; font-size:17px; line-height:1.55; font-weight:600; }
+.st-knopf{
+  margin-top:16px; width:100%;
+  border:0; background:var(--luft); color:var(--himmel);
+}
+.st-knopf:hover{ background:#D2E8FA; }
+@keyframes stFrisch{ 0%{ opacity:.25; transform:translateY(5px); } 100%{ opacity:1; transform:none; } }
+.stattdessen.frisch blockquote,
+.stattdessen.frisch .art{ animation:stFrisch .32s ease-out 1; }
+
+/* ---------- Einstellungen ---------- */
+details.mehr{ margin-top:28px; }
+details.mehr summary{
+  display:inline-flex; align-items:center; gap:10px;
+  list-style:none; cursor:pointer;
+  padding:11px 20px; border-radius:999px;
+  background:var(--blatt); box-shadow:var(--schatten);
+  font-weight:700; color:var(--tinte-2);
+}
+details.mehr summary::-webkit-details-marker{ display:none; }
+details.mehr summary::after{ content:"▾"; font-size:13px; transition:transform .2s; }
+details.mehr[open] summary::after{ transform:rotate(180deg); }
+details.mehr summary:hover{ color:var(--tinte); }
+.mehr-inhalt{ margin-top:14px; max-width:640px; }
+.abschnitt-titel{ font-size:17px; font-weight:800; margin-bottom:10px; }
+.abschnitt-text{ margin-bottom:12px; font-size:15px; color:var(--tinte-2); }
+.knopf-zeile{ display:flex; flex-wrap:wrap; gap:10px; margin-top:4px; }
+.trenner{ height:1.5px; background:var(--linie-zart); margin:24px 0; }
+.bestzeit{ font-size:14px; color:var(--tinte-2); margin-top:12px; }
+.bestzeit b{ color:var(--himmel); }
+.fassung{ font-size:13px; color:var(--tinte-3); }
+.fuss{ margin-top:30px; font-size:14px; color:var(--tinte-2); text-align:center; }
+
+/* ---------- Rechtliches unten ---------- */
+.rechtsfuss{
+  margin-top:44px; padding-top:20px;
+  display:flex; justify-content:center; gap:6px;
+}
+.rechtsfuss a{
+  padding:8px 14px; border-radius:99px;
+  font-size:13px; font-weight:700;
+  color:var(--tinte-2); text-decoration:none;
+}
+.rechtsfuss a:hover{ color:var(--tinte); background:var(--blatt); }
+
+/* ---------- Krisenknopf ----------
+   Klein, rund, in der Ecke und im Ruhezustand halb durchsichtig. Ein
+   dauerhaft sichtbarer Knopf mit Rauch-Bezug ist selbst ein Hinweisreiz.
+   Nicht auffälliger machen (CLAUDE.md, Abschnitt 5). */
+.krisenknopf{
+  position:fixed;
+  right:calc(16px + env(safe-area-inset-right));
+  bottom:calc(16px + env(safe-area-inset-bottom));
+  z-index:20;
+  padding:12px 19px; min-height:46px;
+  border:1.5px solid rgba(192,80,47,.3);
+  background:rgba(255,255,255,.8);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  color:var(--koralle);
+  font-size:14px; line-height:1;
+  box-shadow:0 6px 20px -8px rgba(23,50,74,.35);
+  opacity:.6;
+  transition:opacity .25s, background .2s, border-color .2s;
+}
+.krisenknopf:hover, .krisenknopf:active, .krisenknopf:focus-visible{
+  opacity:1; background:#fff; border-color:var(--koralle);
+}
+.krisenknopf:focus-visible{ outline-color:var(--koralle); }
+
+/* ---------- Krisenfenster ----------
+   Hell und ruhig, wie ein Morgen. Die Koralle steckt nur in der Kopfzeile. */
+.krise{
+  position:fixed; inset:0; z-index:50;
+  background:linear-gradient(180deg, #DDEEFB 0%, #F4F9FD 48%, #FFF3E2 100%);
+  overflow-y:auto;
+  display:grid; place-items:center;
+  padding:26px 20px 34px;
+}
+.krise-inhalt{ width:100%; max-width:520px; text-align:center; }
+.kr-kopf{ font-size:15px; font-weight:800; color:var(--koralle); }
+.kr-titel{
+  margin-top:8px; font-size:clamp(24px,6vw,31px); font-weight:800;
+  letter-spacing:-.02em; line-height:1.2; text-wrap:balance;
+}
+.kr-atem{ margin:28px 0 4px; display:grid; place-items:center; gap:14px; }
+.kr-kreis{
+  width:170px; height:170px; border-radius:50%;
+  display:grid; place-items:center;
+  background:radial-gradient(circle at 40% 35%, #FFFFFF, #BFE0FA 70%, #8CC6F2);
+  box-shadow:0 20px 50px -18px rgba(22,103,160,.6), inset 0 0 0 2px rgba(255,255,255,.9);
+  color:var(--himmel); font-size:16px; font-weight:800;
+  animation:atemzug 10s ease-in-out infinite;
+}
+@keyframes atemzug{ 0%,100%{ transform:scale(.78); } 40%{ transform:scale(1); } }
+.kr-uhr{ font-size:30px; font-weight:300; color:var(--tinte-2); letter-spacing:.02em; }
+.kr-ton{
+  display:inline-flex; align-items:center; gap:10px;
+  padding:9px 18px;
+  background:rgba(255,255,255,.7); border-color:var(--linie);
+  color:var(--tinte-2); font-size:14px;
+}
+.kr-ton[aria-pressed="true"]{ color:var(--himmel); border-color:var(--himmel-hell); background:#fff; }
+.ton-welle{ display:inline-flex; align-items:center; gap:2.5px; height:12px; }
+.ton-welle i{ width:2px; height:3px; border-radius:1px; background:currentColor; transition:height .2s; }
+.kr-ton[aria-pressed="true"] .ton-welle i{ animation:tonWelle 2.4s ease-in-out infinite; }
+.kr-ton[aria-pressed="true"] .ton-welle i:nth-child(2){ animation-delay:.3s; }
+.kr-ton[aria-pressed="true"] .ton-welle i:nth-child(3){ animation-delay:.6s; }
+@keyframes tonWelle{ 0%,100%{ height:3px; } 45%{ height:12px; } }
+.kr-stand{
+  margin-top:22px; padding:15px 18px; border-radius:18px;
+  background:#fff; box-shadow:var(--schatten);
+  font-size:16px; line-height:1.6; font-weight:600;
+}
+.kr-stand:empty{ display:none; }
+.kr-stand b{ color:var(--himmel); }
+.kr-fakt{
+  margin:20px auto 0; max-width:46ch;
+  font-size:17px; line-height:1.55; font-weight:600; color:var(--tinte);
+  text-wrap:balance;
+}
+.kr-statt{
+  margin:16px auto 0; max-width:46ch;
+  padding-top:14px; border-top:1.5px solid rgba(23,50,74,.1);
+  font-size:15px; line-height:1.6; color:var(--tinte-2);
+}
+.kr-statt b{ color:var(--himmel); }
+.kr-knoepfe{ margin-top:26px; display:flex; justify-content:center; flex-wrap:wrap; gap:10px; }
+.kr-ehrlich{
+  margin-top:20px; min-height:44px;
+  background:none; border:0; padding:8px 12px;
+  color:var(--tinte-3); font-weight:600; font-size:14px;
+  text-decoration:underline; text-underline-offset:3px;
+}
+.kr-ehrlich:hover{ color:var(--koralle); }
+
+/* ---------- Tagesfenster ---------- */
+.tagfenster{
+  position:fixed; inset:0; z-index:60;
+  display:grid; place-items:center;
+  padding:24px 18px;
+  background:rgba(23,50,74,.32);
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  animation:tfAuf .18s ease-out;
+}
+@keyframes tfAuf{ from{ opacity:0; } }
+.tf-inhalt{
+  width:100%; max-width:23rem;
+  background:var(--blatt); border-radius:26px;
+  padding:26px 22px 22px;
+  text-align:center; position:relative;
+  box-shadow:0 30px 70px -20px rgba(23,50,74,.5);
+  animation:tfHoch .26s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes tfHoch{ from{ transform:translateY(18px) scale(.96); opacity:0; } }
+.tf-zu{
+  position:absolute; top:10px; right:10px;
+  width:44px; height:44px; min-height:0; padding:0;
+  background:none; border:0; border-radius:50%;
+  color:var(--tinte-3); font-size:24px; line-height:1;
+}
+.tf-zu:hover{ color:var(--tinte); background:var(--grund); }
+.tf-marke{ font-size:13px; font-weight:800; color:var(--tinte-3); }
+.tf-marke.da{ color:var(--gruen); }
+.tf-tag{ margin:4px 0 2px; font-size:34px; font-weight:800; letter-spacing:-.03em; }
+.tf-titel{ font-size:15px; font-weight:700; color:var(--himmel); margin-bottom:18px; }
+.tf-zahlen{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.tf-zahlen > div{ border-radius:16px; padding:14px 8px; }
+.tf-zahlen .zig{ background:rgba(63,191,132,.12); }
+.tf-zahlen .geld{ background:var(--sonne-flaeche); }
+.tf-zahlen .k{ font-size:12.5px; font-weight:700; color:var(--tinte-2); }
+.tf-zahlen .v{ margin-top:4px; font-size:23px; font-weight:800; letter-spacing:-.02em; }
+.tf-zahlen .zig .v{ color:var(--gruen); }
+.tf-zahlen .geld .v{ color:var(--sonne-text); }
+.tf-satz{ font-size:15px; line-height:1.6; color:var(--tinte-2); }
+.tf-satz b{ color:var(--tinte); }
+
+/* ---------- Schmale Geräte ---------- */
+@media (max-width:360px){
+  .feld-paar{ grid-template-columns:1fr; gap:0; }
+  .feld-paar label.feld > span{ min-height:0; }
+  .kacheln{ grid-template-columns:1fr; }
+  .kachel + .kachel{ border-left:0; border-top:1.5px solid var(--linie-zart); }
+}
+
+/* ---------- Weniger Bewegung ----------
+   Alles, was von selbst läuft, steht still. Was auf eine Handlung
+   antwortet, darf bleiben, aber ohne Schwung. */
+@media (prefers-reduced-motion:reduce){
+  .rauch i{ animation:none; opacity:.6; bottom:5%; }
+  .rauch::before, .rauch::after{ animation:none; }
+  .nx-segmente i, .nx-segmente i.jetzt{ animation:none; }
+  .trophaeen li.geholt .tr-scheibe::after{ animation:none; }
+  .funken{ display:none; }
+  .zaehler.knall .tage, .zaehler-kopf.glueckwunsch, .zaehler-kopf.zurueck{ animation:none; }
+  .muenze.voll, .wf-haupt.treffer, .meilen li.frisch,
+  .stattdessen.frisch blockquote, .stattdessen.frisch .art{ animation:none; }
+  .mz-fuell{ transition:none; }
+  .wofuer.zieht::before{ display:none; }
+  .kr-kreis{ animation:none; }
+  .kr-ton[aria-pressed="true"] .ton-welle i{ animation:none; height:8px; }
+  .tagfenster, .tf-inhalt{ animation:none; }
+  #himmel{ transition:none; }
+}

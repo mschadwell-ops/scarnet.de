@@ -2,14 +2,19 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#5DABEC">
 
 <title>Rauchfrei — scaRnet</title>
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230A1411'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%2362D6AE' stroke-width='2.5'/%3E%3C/svg%3E">
+<!-- Sonne über Wolke, passend zum Himmel der Seite. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235DABEC'/%3E%3Ccircle cx='20' cy='12' r='5' fill='%23FFD36B'/%3E%3Cpath d='M8 24a5 5 0 0 1 4.6-5 6 6 0 0 1 11.3 1.5A3.6 3.6 0 0 1 24 24z' fill='%23fff'/%3E%3C/svg%3E">
 
-<link rel="stylesheet" href="css/rauchfrei.css?v=26">
+<!-- Die Schrift steckt im CSS und würde sonst erst spät entdeckt. -->
+<link rel="preload" as="font" type="font/woff2" href="schriften/manrope.woff2" crossorigin>
+
+<link rel="stylesheet" href="css/rauchfrei.css?v=27">
 </head>
 
 <body>
@@ -23,206 +28,195 @@
   </div>
 </nav>
 
-<div class="wrap">
+<!-- Der 3D-Himmel liegt hinter dem oberen Teil der Seite, für beide
+     Ansichten. Darüber, nur am ersten Tag: Rauchschwaden, die abziehen.
+     Beides ist Kulisse und für Screenreader ausgeblendet. -->
+<div class="buehne" aria-hidden="true">
+  <canvas id="himmel"></canvas>
+  <div class="rauch" id="rauch">
+    <i style="left:6%;  width:150px; height:150px; animation-duration:14s; animation-delay:0s;   --drift:26px"></i>
+    <i style="left:24%; width:190px; height:190px; animation-duration:18s; animation-delay:-5s;  --drift:-20px"></i>
+    <i style="left:44%; width:130px; height:130px; animation-duration:11s; animation-delay:-9s;  --drift:34px"></i>
+    <i style="left:60%; width:180px; height:180px; animation-duration:20s; animation-delay:-3s;  --drift:-30px"></i>
+    <i style="left:78%; width:160px; height:160px; animation-duration:16s; animation-delay:-12s; --drift:18px"></i>
+    <i style="left:34%; width:230px; height:230px; animation-duration:24s; animation-delay:-7s;  --drift:10px"></i>
+  </div>
+</div>
 
-  <!-- ============ 1. Anmeldung ============ -->
-  <section id="ansichtAnmeldung" class="anmelde-box">
-    <div class="kopf">
+<main class="wrap">
+
+  <!-- ============ 1. Ersteinrichtung ============
+       Seit Fassung 27 ohne Anmeldung: wer zum ersten Mal kommt, landet
+       hier, wer schon Zahlen in diesem Browser hat, direkt beim Zähler. -->
+  <section id="ansichtEinrichten" class="einrichten" hidden>
+    <div class="einrichten-kopf">
       <h1>Rauchfrei</h1>
-      <p>Bitte Name und Passwort eingeben.</p>
+      <p>Trag ein, seit wann du nicht mehr rauchst. Ab dann zählt die Seite
+        mit: Tage, gespartes Geld und gewonnene Zeit.</p>
     </div>
-    <form class="karte" id="anmeldeForm" autocomplete="on">
+    <form class="blatt formular" id="einrichtenForm">
       <label class="feld">
-        <span>Name</span>
-        <input type="text" id="fName" autocomplete="username" autocapitalize="off"
-               spellcheck="false" required>
-      </label>
-      <label class="feld">
-        <span>Passwort</span>
-        <input type="password" id="fPass" autocomplete="current-password" required>
-      </label>
-      <div class="zeile-check">
-        <input type="checkbox" id="fMerken" checked>
-        <label for="fMerken">Angemeldet bleiben</label>
-      </div>
-      <button type="submit" class="haupt" style="width:100%">Anmelden</button>
-      <div class="fehler" id="anmeldeFehler" role="alert"></div>
-    </form>
-  </section>
-
-  <!-- ============ 2. Ersteinrichtung ============ -->
-  <section id="ansichtEinrichten" class="anmelde-box" hidden>
-    <div class="kopf">
-      <h1>Einmal kurz einrichten</h1>
-      <p>Vier Angaben, dann läuft der Zähler.</p>
-    </div>
-    <form class="karte" id="einrichtenForm">
-      <label class="feld">
-        <span>Rauchfrei seit — Datum und Uhrzeit</span>
+        <span>Seit wann bist du rauchfrei?</span>
         <input type="datetime-local" id="fStart" required>
         <small class="feldhilfe">Voreingestellt ist genau jetzt. Wenn du heute
           Mittag aufgehört hast, stell die Uhrzeit darauf ein.</small>
       </label>
       <label class="feld">
         <span>Zigaretten pro Tag davor</span>
-        <input type="number" id="fMenge" min="1" max="120" step="1" value="20" required>
+        <input type="number" id="fMenge" min="1" max="120" step="1" value="20" inputmode="numeric" required>
       </label>
-      <!-- Preis und Inhalt standen frueher nur in standard() und wurden nie
-           gefragt — dabei rechnet die ganze Geldkarte damit. Wer eine andere
-           Schachtel raucht, sah vom ersten Tag an eine falsche Summe und
-           hatte keinen Anlass, sie fuer falsch zu halten. Nachtraeglich zu
-           aendern waren sie immer, unter Einstellungen; man musste nur darauf
-           kommen. Gleiche Grenzwerte wie dort, damit beide Wege dasselbe
-           zulassen. -->
-      <label class="feld">
-        <span>Preis je Schachtel in Euro</span>
-        <input type="number" id="fPreis" min="1" max="99" step="0.10" value="10" required>
-      </label>
-      <label class="feld">
-        <span>Zigaretten je Schachtel</span>
-        <input type="number" id="fProSchachtel" min="1" max="60" step="1" value="22" required>
-        <small class="feldhilfe">Steht auf der Packung. Die Vorgaben passen zu
-          einer Schachtel für 10 Euro mit 22 Stück.</small>
-      </label>
-      <button type="submit" class="haupt" style="width:100%">Zähler starten</button>
-      <div class="fehler" id="einrichtenFehler" role="alert"></div>
-      <div class="hinweis">
-        Die Angaben bleiben in diesem Browser. Sie werden nicht übertragen und
-        landen auf keinem Server — auch nicht auf meinem.
+      <!-- Preis und Inhalt werden gefragt, weil die ganze Geldrechnung damit
+           arbeitet. Gleiche Grenzwerte wie unter Einstellungen. -->
+      <div class="feld-paar">
+        <label class="feld">
+          <span>Preis je Schachtel in Euro</span>
+          <input type="number" id="fPreis" min="1" max="99" step="0.10" value="10" inputmode="decimal" required>
+        </label>
+        <label class="feld">
+          <span>Zigaretten je Schachtel</span>
+          <input type="number" id="fProSchachtel" min="1" max="60" step="1" value="22" inputmode="numeric" required>
+        </label>
       </div>
+      <small class="feldhilfe">Steht auf der Packung. Die Vorgaben passen zu
+        einer Schachtel für 10 Euro mit 22 Stück.</small>
+      <button type="submit" class="haupt breit">Zähler starten</button>
+      <div class="fehler" id="einrichtenFehler" role="alert"></div>
+      <p class="hinweis">
+        Die Angaben bleiben in diesem Browser. Sie werden nicht übertragen und
+        landen auf keinem Server, auch nicht auf meinem.
+      </p>
     </form>
   </section>
 
-  <!-- ============ 3. Der Bereich selbst ============ -->
+  <!-- ============ 2. Der Bereich selbst ============ -->
   <section id="ansichtApp" hidden>
 
-    <div class="karte zaehler">
-      <div class="atem" aria-hidden="true"></div>
-
-      <!-- Rauch, der abzieht. Nur am ersten Tag, und er wird mit jeder
-           Stunde dünner. Die Schwaden steigen auf und verschwinden oben. -->
-      <div class="rauch" id="rauch" aria-hidden="true">
-        <i style="left:6%;  width:130px; height:130px; animation-duration:14s; animation-delay:0s;   --drift:26px"></i>
-        <i style="left:24%; width:170px; height:170px; animation-duration:18s; animation-delay:-5s;  --drift:-20px"></i>
-        <i style="left:44%; width:110px; height:110px; animation-duration:11s; animation-delay:-9s;  --drift:34px"></i>
-        <i style="left:60%; width:160px; height:160px; animation-duration:20s; animation-delay:-3s;  --drift:-30px"></i>
-        <i style="left:78%; width:140px; height:140px; animation-duration:16s; animation-delay:-12s; --drift:18px"></i>
-        <i style="left:34%; width:200px; height:200px; animation-duration:24s; animation-delay:-7s;  --drift:10px"></i>
-      </div>
-      <!-- Nur die Ueberschrift und die Tageszahl. Stunden, Minuten und
-           Sekunden standen hier auch, aber die Karte darunter zeigt sie
-           ohnehin — im oberen Feld waren es dieselben Zahlen ein zweites
-           Mal, und zusammen wurde es zu viel. Das Startdatum steht unter
-           Einstellungen und Daten. -->
-      <div class="zaehler-kopf">Rauchfrei seit</div>
-      <div class="tage"><span id="zTage">0</span><small id="zTageWort"> Tagen</small></div>
-    </div>
-
-    <!-- Direkt hinter dem Zähler: erst wo du stehst, dann was als Nächstes kommt. -->
-    <div class="karte naechstes">
-      <div class="nx-kopf">Als Nächstes</div>
-      <div class="nx-zeit">In <span id="cdZeit">–</span></div>
-      <div class="nx-was">schaltest du <b id="cdTag">Tag 1</b> frei</div>
-      <div class="nx-segmente" id="cdSegmente" aria-hidden="true"></div>
-      <div class="nx-stunden"><span id="cdStunden">0</span> von 24 Stunden</div>
-      <blockquote class="nx-belohnung" id="cdText"></blockquote>
-    </div>
-
-    <!-- Das Geld steht allein, damit die Antwort auf „Was kriege ich dafür“
-         direkt darunter erscheint und nicht hinter den anderen Kacheln. -->
-    <div class="karte geldkarte">
-      <div class="k">Gespart</div>
-      <div class="geld-zeile">
-        <div class="v" id="kGeld">0 €</div>
-        <!-- Die Münze füllt sich, bis der nächste Cent dazukommt. -->
-        <div class="muenze" id="muenze" aria-hidden="true">
-          <span class="mz-fuell"></span>
-          <span class="mz-zeichen">€</span>
+    <!-- Die Tageszahl im Ring aus 24 Stunden. Jeder Strich ist eine Stunde
+         bis zum nächsten Tag; der laufende füllt sich. Feuerwerk und
+         Glückwunsch hängen an .zaehler und .zaehler-kopf. -->
+    <header class="zaehler">
+      <h1 class="zaehler-kopf">Rauchfrei seit</h1>
+      <div class="ring">
+        <div class="nx-segmente" id="cdSegmente" aria-hidden="true"></div>
+        <div class="ring-glas">
+          <div class="tage"><span id="zTage">0</span><small id="zTageWort"> Tagen</small></div>
+          <div class="nx-stunden"><span id="cdStunden">0</span> von 24 Stunden</div>
         </div>
       </div>
-      <div class="n" id="kGeldNote"></div>
-      <div class="mz-note" id="muenzeNote"></div>
-      <button type="button" class="geld-knopf" id="bWofuer">Was kriege ich dafür?</button>
-      <div class="wofuer" id="wofuer" hidden></div>
-    </div>
+      <p class="naechstes">
+        <span class="nx-zeit">In <span id="cdZeit">–</span></span>
+        <span class="nx-was">schaltest du <b id="cdTag">Tag 1</b> frei</span>
+      </p>
+    </header>
 
-    <div class="kacheln">
-      <div class="kachel">
-        <div class="k">Nicht geraucht</div>
-        <div class="v" id="kZig">0</div>
-        <div class="n" id="kZigNote"></div>
+    <div class="spalten">
+      <div class="spalte">
+
+        <section class="blatt vorschau">
+          <h2 class="blatt-titel">Das kommt als Nächstes</h2>
+          <blockquote class="nx-belohnung" id="cdText"></blockquote>
+        </section>
+
+        <!-- Das Geld steht allein, damit die Antwort auf „Was kriege ich
+             dafür?“ direkt darunter aufgeht. -->
+        <section class="geldkarte">
+          <h2 class="blatt-titel">Gespart</h2>
+          <div class="geld-zeile">
+            <div class="v" id="kGeld">0 €</div>
+            <!-- Die Münze füllt sich, bis der nächste Cent dazukommt. -->
+            <div class="muenze" id="muenze" aria-hidden="true">
+              <span class="mz-fuell"></span>
+              <span class="mz-zeichen">€</span>
+            </div>
+          </div>
+          <p class="n" id="kGeldNote"></p>
+          <p class="mz-note" id="muenzeNote"></p>
+          <button type="button" class="geld-knopf" id="bWofuer">Was kriege ich dafür?</button>
+          <div class="wofuer" id="wofuer" hidden></div>
+        </section>
+
+        <section class="kacheln" aria-label="Kennzahlen">
+          <div class="kachel zig">
+            <h2 class="k">Nicht geraucht</h2>
+            <div class="v" id="kZig">0</div>
+            <p class="n" id="kZigNote"></p>
+          </div>
+          <div class="kachel zeit">
+            <h2 class="k">Gewonnene Lebenszeit</h2>
+            <div class="v" id="kLeben">0</div>
+            <p class="n">geschätzt, 11 Minuten je Zigarette</p>
+          </div>
+        </section>
+
+
+        <h2 class="gruppe-titel">Für zwischendurch</h2>
+
+        <figure class="spruch">
+          <figcaption class="art" id="sArt"></figcaption>
+          <blockquote id="sText"></blockquote>
+        </figure>
+
+        <figure class="blatt stattdessen" id="stattKarte">
+          <figcaption class="art">Mach doch lieber <span class="wo" id="stWo"></span></figcaption>
+          <blockquote id="stText"></blockquote>
+          <button type="button" class="st-knopf" id="bStatt">Noch eine Idee</button>
+        </figure>
+
       </div>
-      <div class="kachel zeit">
-        <div class="k">Gewonnene Lebenszeit</div>
-        <div class="v" id="kLeben">0</div>
-        <div class="n">geschätzt, 11 Min. je Zigarette</div>
+      <div class="spalte">
+
+        <!-- Zwischenüberschrift. Verschwindet mit dem, was unter ihr steht. -->
+        <h2 class="gruppe-titel" id="titelGeschafft">Geschafft</h2>
+
+        <section class="blatt block" id="blockStand">
+          <h3>Standhaft <span class="h2-zahl" id="wellenZahl"></span></h3>
+          <ul class="trophaeen wellen" id="wellen"></ul>
+          <p class="tr-text" id="wellenText"></p>
+        </section>
+
+        <section class="blatt block" id="blockFrei">
+          <h3>Freigeschaltet <span class="h2-zahl" id="anzahlFrei"></span></h3>
+          <ul class="meilen" id="tage"></ul>
+          <button type="button" class="mehr-tage" id="bMehrTage" hidden></button>
+        </section>
+
       </div>
     </div>
 
-    <!-- Zwischenüberschrift. Seit alle Karten denselben Rahmen tragen, sehen
-         sie auch alle gleich wichtig aus; einen Block über die Randfarbe
-         herauszuheben geht nach dem fünften Block nicht mehr auf. Zwei
-         kleine Zeilen sagen stattdessen, wo ein Abschnitt anfaengt. Sie
-         verschwinden mit dem, was unter ihnen steht. -->
-    <div class="gruppe-titel" id="titelGeschafft">Geschafft</div>
-
-    <div class="karte block" id="blockStand">
-      <h2>Standhaft <span class="h2-zahl" id="wellenZahl"></span></h2>
-      <ul class="trophaeen wellen" id="wellen"></ul>
-      <p class="tr-text" id="wellenText"></p>
-    </div>
-
-    <div class="karte block" id="blockFrei">
-      <h2>Freigeschaltet <span class="h2-zahl" id="anzahlFrei"></span></h2>
-      <ul class="meilen" id="tage"></ul>
-      <button type="button" class="mehr-tage" id="bMehrTage" hidden></button>
-    </div>
-
-    <div class="gruppe-titel">Für zwischendurch</div>
-
-    <figure class="karte spruch">
-      <div class="art" id="sArt"></div>
-      <blockquote id="sText"></blockquote>
-    </figure>
-
-    <figure class="karte spruch stattdessen" id="stattKarte">
-      <div class="art">Mach doch lieber <span class="wo" id="stWo"></span></div>
-      <blockquote id="stText"></blockquote>
-      <button type="button" class="st-knopf" id="bStatt">Noch eine Idee</button>
-    </figure>
-
-    <details class="mehr">
+    <details class="mehr" id="einstellungen">
       <summary>Einstellungen und Daten</summary>
-      <div class="karte mehr-inhalt">
+      <div class="blatt mehr-inhalt">
 
-        <div class="abschnitt-titel">Angaben</div>
+        <h3 class="abschnitt-titel">Angaben</h3>
         <label class="feld">
-          <span>Rauchfrei seit — Datum und Uhrzeit</span>
+          <span>Rauchfrei seit (Datum und Uhrzeit)</span>
           <input type="datetime-local" id="eStart">
         </label>
         <label class="feld">
           <span>Zigaretten pro Tag davor</span>
-          <input type="number" id="eMenge" min="1" max="120" step="1">
+          <input type="number" id="eMenge" min="1" max="120" step="1" inputmode="numeric">
         </label>
-        <label class="feld">
-          <span>Preis je Schachtel in Euro</span>
-          <input type="number" id="ePreis" min="1" max="99" step="0.10">
-        </label>
-        <label class="feld">
-          <span>Zigaretten je Schachtel</span>
-          <input type="number" id="eProSchachtel" min="1" max="60" step="1">
-        </label>
+        <div class="feld-paar">
+          <label class="feld">
+            <span>Preis je Schachtel in Euro</span>
+            <input type="number" id="ePreis" min="1" max="99" step="0.10" inputmode="decimal">
+          </label>
+          <label class="feld">
+            <span>Zigaretten je Schachtel</span>
+            <input type="number" id="eProSchachtel" min="1" max="60" step="1" inputmode="numeric">
+          </label>
+        </div>
         <div class="knopf-zeile">
           <button type="button" class="haupt" id="bSpeichern">Speichern</button>
-          <span class="fehler" id="eFehler" style="margin:0;align-self:center"></span>
+          <span class="fehler leise-meldung" id="eFehler"></span>
         </div>
 
         <div class="trenner"></div>
 
-        <div class="abschnitt-titel">Rückfall</div>
-        <p style="margin:0 0 12px;font-size:14px;color:var(--muted)">
+        <h3 class="abschnitt-titel">Rückfall</h3>
+        <p class="abschnitt-text">
           Passiert. Der Zähler beginnt neu, aber deine längste rauchfreie Zeit
-          bleibt stehen — das Erreichte wird nicht gelöscht.
+          bleibt stehen. Das Erreichte wird nicht gelöscht.
         </p>
         <div class="knopf-zeile">
           <button type="button" id="bRueckfall" class="gefahr">Rückfall eintragen, ab jetzt neu</button>
@@ -231,8 +225,8 @@
 
         <div class="trenner"></div>
 
-        <div class="abschnitt-titel">Daten sichern</div>
-        <p style="margin:0 0 12px;font-size:14px;color:var(--muted)">
+        <h3 class="abschnitt-titel">Daten sichern</h3>
+        <p class="abschnitt-text">
           Alles liegt nur in diesem Browser. Für ein zweites Gerät hier
           exportieren und dort einlesen.
         </p>
@@ -244,24 +238,27 @@
 
         <div class="trenner"></div>
 
+        <h3 class="abschnitt-titel">Neu anfangen</h3>
+        <p class="abschnitt-text">
+          Löscht alle Angaben in diesem Browser und startet die Einrichtung
+          von vorn.
+        </p>
         <div class="knopf-zeile">
-          <button type="button" class="leise" id="bAbmelden">Abmelden</button>
+          <button type="button" class="gefahr" id="bLoeschen">Alles löschen</button>
         </div>
 
         <div class="trenner"></div>
 
-        <!-- Fassung und Datum. Kommen aus basis.js, nicht aus dem Markup:
-             haendisch gepflegt waere hier frueher oder spaeter eine andere
-             Zahl gestanden als in den Adressen. -->
+        <!-- Fassung und Datum kommen aus basis.js, nicht aus dem Markup. -->
         <p class="fassung" id="fassungZeile"></p>
       </div>
     </details>
 
     <p class="fuss" id="speicherWarnung" hidden></p>
 
-    <!-- Klein und gedämpft in der Ecke: erreichbar, ohne das Thema ständig
-         ins Blickfeld zu schieben. Ein dauerhaft sichtbarer Rauch-Hinweis
-         wäre selbst ein Auslöser. -->
+    <!-- Klein und zurückhaltend in der Ecke: erreichbar, ohne das Thema
+         ständig ins Blickfeld zu schieben. Ein dauerhaft sichtbarer
+         Rauch-Hinweis wäre selbst ein Auslöser. -->
     <button type="button" class="krisenknopf" id="bKrise"
             aria-label="Ich bin gerade schwach und würde gerne rauchen">
       Schwach?
@@ -272,7 +269,7 @@
   <div class="krise" id="krise" hidden>
     <div class="krise-inhalt">
 
-      <div class="kr-kopf">Warte kurz</div>
+      <p class="kr-kopf">Warte kurz</p>
       <h2 class="kr-titel" id="krTitel">Drei Minuten. Mehr will ich nicht.</h2>
 
       <div class="kr-atem" id="krAtem">
@@ -304,17 +301,15 @@
 
   <footer class="rechtsfuss">
     <a href="/impressum.html">Impressum</a>
-    <span class="punkt" aria-hidden="true">·</span>
     <a href="/datenschutz.html">Datenschutz</a>
   </footer>
 
-</div>
+</main>
 
-<!-- Tagesfenster. Liegt am Ende des Markups, damit es ueber allem liegt,
-     ohne dass die Reihenfolge im Abschnitt danach etwas ausmacht. -->
+<!-- Tagesfenster. Liegt am Ende, damit es über allem liegt. -->
 <div class="tagfenster" id="tagfenster" hidden role="dialog" aria-modal="true" aria-labelledby="tfTag">
   <div class="tf-inhalt">
-    <button type="button" class="tf-zu" id="tfZu" aria-label="Schliessen">×</button>
+    <button type="button" class="tf-zu" id="tfZu" aria-label="Schließen">×</button>
     <div class="tf-marke" id="tfMarke"></div>
     <div class="tf-tag" id="tfTag"></div>
     <div class="tf-titel" id="tfTitel"></div>
@@ -326,43 +321,29 @@
   </div>
 </div>
 
-<!-- Ladefolge ist verbindlich: basis.js legt Zeit, $ und die Kennung fest,
-     inhalte.js die Listen, rauchfrei.js rechnet damit. Wird die Folge
-     getauscht, greift die Anwendung auf Listen zu, die es noch nicht gibt,
-     und das ganze Skript steht still.
+<!-- Ladefolge ist verbindlich: basis.js legt Zeit, $ und die Fassung fest,
+     inhalte.js die Listen, himmel.js den 3D-Himmel, rauchfrei.js rechnet
+     mit allem. himmel.js ist der einzige verzichtbare Teil: fehlt er,
+     bleibt der Himmel ein CSS-Verlauf.
 
-     Ohne Server pruefen: die Vorschau oeffnet lokale Dateien als data:-URL,
-     und relative Pfade loesen dort nicht auf. Dieser Befehl setzt alles
-     wieder zu einer Datei zusammen, ohne von Zeilennummern abzuhaengen:
+     Zum Prüfen ohne Server setzt werkzeug/LIESMICH.md alles zu einer Datei
+     zusammen. -->
+<script src="js/basis.js?v=27"></script>
+<script src="js/inhalte.js?v=27"></script>
+<script src="js/himmel.js?v=27"></script>
+<script src="js/rauchfrei.js?v=27"></script>
 
-       awk '/^<link rel="stylesheet"/ { print "<style>";
-              while ((getline l < "css/rauchfrei.css") > 0) print l;
-              print "</style>"; next }
-            /^<script src="js\// { if (!d) { print "<script>";
-              while ((getline l < "js/basis.js") > 0) print l;
-              while ((getline l < "js/inhalte.js") > 0) print l;
-              while ((getline l < "js/rauchfrei.js") > 0) print l;
-              print "</script>"; d = 1 } next }
-            { print }' rauchfrei.html > _pruef.html
--->
-<script src="js/basis.js?v=26"></script>
-<script src="js/inhalte.js?v=26"></script>
-<script src="js/rauchfrei.js?v=26"></script>
+<!-- Zwei Dinge können schiefgehen, und beide sehen für den Nutzer gleich aus:
+     eine der Dateien lädt nicht, oder sie lädt in einer anderen Fassung als
+     dieses HTML. Der zweite Fall ist am 18.08.2026 aufgetreten.
 
-<!-- Zwei Dinge koennen schiefgehen, und beide sehen fuer den Nutzer gleich aus:
-     eine der Dateien laedt nicht, oder sie laedt in einer anderen Fassung als
-     dieses HTML. Der zweite Fall ist am 18.08.2026 aufgetreten und war der
-     unangenehmere, weil die Seite halb funktionierte: der Erfolgsbereich blieb
-     leer und im Countdown stand ein Bindestrich.
-
-     Die Pruefung liegt selbst in einem try, weil typeof auf eine Konstante in
-     der zeitlichen Totzone eine Ausnahme wirft — die Meldung wuerde sonst mit
-     genau dem Fehler untergehen, den sie melden soll. -->
+     Die Prüfung liegt selbst in einem try, weil typeof auf eine Konstante in
+     der zeitlichen Totzone eine Ausnahme wirft. -->
 <script>
 (function(){
-  var ERWARTET = 26, grund = "";
+  var ERWARTET = 27, grund = "";
   try {
-    if (typeof kennung !== "function" || typeof SPRUECHE === "undefined"
+    if (typeof $ !== "function" || typeof SPRUECHE === "undefined"
         || typeof zeichnen !== "function")
       grund = "teil";
     else if (typeof FASSUNG === "undefined" || FASSUNG !== ERWARTET)
@@ -379,16 +360,15 @@
 
   document.body.innerHTML =
     '<div style="max-width:34rem;margin:20vh auto;padding:0 1.5rem;' +
-    'font:400 1rem/1.6 ui-sans-serif,system-ui,sans-serif;color:#E9F2EE">' +
-    '<p style="font-size:1.3rem;font-weight:600;margin:0 0 .6rem">' + titel + '</p>' +
-    '<p style="color:#8CA8A0;margin:0 0 1.4rem">' + satz + '</p>' +
-    '<button id="frischLaden" style="font:inherit;cursor:pointer;padding:.7rem 1.2rem;' +
-    'border-radius:.5rem;border:1px solid #62D6AE;background:#62D6AE;color:#062018;' +
-    'font-weight:650">Neu laden</button></div>';
+    'font:400 1rem/1.6 ui-sans-serif,system-ui,sans-serif;color:#17324A">' +
+    '<p style="font-size:1.3rem;font-weight:700;margin:0 0 .6rem">' + titel + '</p>' +
+    '<p style="color:#4B6478;margin:0 0 1.4rem">' + satz + '</p>' +
+    '<button id="frischLaden" style="font:inherit;cursor:pointer;padding:.75rem 1.3rem;' +
+    'border-radius:999px;border:0;background:#1667A0;color:#fff;' +
+    'font-weight:700">Neu laden</button></div>';
 
   document.getElementById("frischLaden").onclick = function(){
-    // Ein einfaches reload() holt womoeglich wieder aus dem Zwischenspeicher.
-    // Eine Adresse, die es dort noch nicht gibt, kann das nicht.
+    // Eine Adresse, die es im Zwischenspeicher noch nicht gibt.
     location.replace(location.pathname + "?frisch=" + Date.now());
   };
 })();

@@ -15,6 +15,7 @@ awk '/^<link rel="stylesheet"/ { print "<style>";
      /^<script src="js\// { if (!d) { print "<script>";
        while ((getline l < "js/basis.js") > 0) print l;
        while ((getline l < "js/inhalte.js") > 0) print l;
+       while ((getline l < "js/himmel.js") > 0) print l;
        while ((getline l < "js/rauchfrei.js") > 0) print l;
        print "</script>"; print "<script>";
        while ((getline l < "werkzeug/pruefung.js") > 0) print l;
@@ -22,17 +23,16 @@ awk '/^<link rel="stylesheet"/ { print "<style>";
      { print }' rauchfrei.html > _pruef.html
 ```
 
-Dann `_pruef.html` im Browser öffnen und in der Konsole aufrufen — das
-Kennwort des Prüfzugangs kommt als Argument herein und steht bewusst
-**nicht** im Repository:
+Dann `_pruef.html` im Browser öffnen (über `python3 -m http.server`, nicht
+per Doppelklick) und in der Konsole aufrufen:
 
 ```
-pruefung("kennwort")
+pruefung()
 ```
 
-Ohne Argument fragt der Lauf danach. Es stand einmal im Klartext in
-`werkzeug/pruefung.js` — in einem oeffentlichen Repository. Wer ein
-Kennwort in ein Pruefwerkzeug schreibt, veroeffentlicht es.
+Seit Fassung 27 gibt es keine Anmeldung und kein Prüfkennwort mehr. Der Lauf
+benutzt das Profil im Browser, legt dafür Testdaten an und stellt das
+vorherige Profil am Ende wieder her.
 
 `_pruef*.html` ist über `.gitignore` ausgeschlossen und wird nie ausgeliefert.
 
@@ -46,8 +46,8 @@ weil man sie selbst nie geht.
 | Nr. | Prüfung | Der Fehler dahinter |
 |-----|---------|---------------------|
 | 1 | Jede angesprochene Kennung existiert im Markup | Das Skript griff auf einen Kasten zu, den das Markup nicht mehr hatte. `zeichnen()` brach ab, im Countdown blieb „In –“ stehen. |
-| 2 | Der Startblock steht hinter allen Konstanten; `FASSUNG`, `ERWARTET` und `FASSUNG_DATUM` passen zusammen | Der gemerkte Zugang meldet mitten im Laden an und ruft `zeichnen()` auf. Alles, was danach mit `const` kommt, ist in der zeitlichen Totzone. Daran ist das Feuerwerk gescheitert. |
-| 3 | Alle vier Einstiegswege | Beim Bauen meldet man sich über das Formular an. Der gemerkte Zugang ist der Weg, den die Leute nehmen — und der lief nie durch. |
+| 2 | Der Startblock steht hinter allen Konstanten; `FASSUNG`, `ERWARTET` und `FASSUNG_DATUM` passen zusammen | Liegt ein Profil im Browser, ruft `oeffnen()` mitten im Laden `zeichnen()` auf. Alles, was danach mit `const` kommt, ist in der zeitlichen Totzone. Daran ist das Feuerwerk gescheitert. |
+| 3 | Einstiegswege: ohne Profil, Ersteinrichtung, mit Profil, Umzug aus der Zeit mit Anmeldung, Rückfall | Beim Bauen steigt man über das Formular ein. Der Weg mit vorhandenem Profil ist der, den die Leute nehmen — und der lief früher nie durch. |
 | 4 | Zeitliche Randzustände von Tag 0 bis 4000 | Ein Bereich war an Tag 0 leer, weil immer mit siebzehn Tagen getestet wurde. |
 | 5 | Der Moment des Centwechsels | Betrag und Münze waren in jedem Zustand richtig, nur im Übergang nicht. |
 | 6 | Inhaltslisten auf Anzahl und Dubletten | 38 von 137 selbst geschriebenen Vorschlägen waren Dubletten — frisches eigenes Material wurde weniger streng geprüft als altes. |
@@ -72,7 +72,7 @@ weil man sie selbst nie geht.
 ## Nach dem Ausliefern
 
 Nicht nur per `curl` gegenprüfen, sondern über den echten Weg: Startseite
-aufrufen, auf den Reiter klicken, anmelden. Zweimal lag der Fehler genau
+aufrufen, auf den Reiter klicken, Zähler ansehen. Zweimal lag der Fehler genau
 dort, wo `curl` nichts sehen konnte.
 
 ## Beim Diagnostizieren

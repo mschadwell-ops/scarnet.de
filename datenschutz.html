@@ -212,10 +212,13 @@
     Fonts</strong> statt. Die verwendete Schrift (<em>Space Grotesk</em>, SIL
     Open Font License) liegt als Datei auf diesem Server und wird von hier
     ausgeliefert; dabei wird keine Verbindung zu einem Dritten aufgebaut und
-    keine IP-Adresse an einen Dritten übertragen. Auf der Unterseite
-    <em>/feuerwehr</em> kommen die Schriften <em>Archivo</em> und
-    <em>Big Shoulders Display</em> (ebenfalls SIL Open Font License) hinzu;
-    auch sie liegen auf diesem Server. Es gibt keine
+    keine IP-Adresse an einen Dritten übertragen. Im Bereich
+    <em>Rauchfrei</em> wird die Schrift <em>Manrope</em> verwendet, auf der
+    Unterseite <em>/feuerwehr</em> die Schriften <em>Archivo</em> und
+    <em>Big Shoulders Display</em> (alle ebenfalls SIL Open Font License);
+    auch sie liegen auf diesem Server. Die bewegte Himmelsgrafik im Bereich
+    <em>Rauchfrei</em> wird im Browser berechnet und lädt ebenfalls nichts
+    nach. Es gibt keine
     Analysewerkzeuge, keine Werbenetzwerke, keine Schaltflächen sozialer
     Netzwerke und kein Content Delivery Network.
   </p>
@@ -223,9 +226,9 @@
   <h2>Örtliche Speicherung im Browser</h2>
   <p>
     Der Bereich <em>Rauchfrei</em> nutzt den lokalen Speicher des Browsers
-    (<code>localStorage</code> und <code>sessionStorage</code>), damit die
-    eigenen Angaben und die Anmeldung zwischen zwei Besuchen erhalten
-    bleiben. Abgelegt werden unter <code>scarnet.rauchfrei.v1</code>:
+    (<code>localStorage</code>), damit die eigenen Angaben zwischen zwei
+    Besuchen erhalten bleiben. Eine Anmeldung gibt es nicht. Abgelegt werden
+    unter <code>scarnet.rauchfrei.v1</code>:
   </p>
   <ul>
     <li>der eingetragene Startzeitpunkt,</li>
@@ -234,17 +237,17 @@
         zuletzt gesehener Tag, sowie die Einstellung, ob ein Ton gespielt wird.</li>
   </ul>
   <p>
-    Unter <code>scarnet.rauchfrei.sitzung</code> steht die Kennung des Kontos,
-    damit die Anmeldung bestehen bleibt. Wird beim Anmelden
-    <em>Angemeldet bleiben</em> abgewählt, verschwindet sie mit dem Schließen
-    des Browserfensters.
+    Für einen Augenblick nutzt die Seite außerdem den
+    <code>sessionStorage</code>: Lädt sie nach einer Aktualisierung
+    unvollständig, merkt sie sich dort, dass sie sich bereits einmal selbst
+    neu geladen hat. Der Eintrag verschwindet mit dem Schließen des Fensters.
   </p>
   <p>Dabei gilt:</p>
   <ul>
     <li>Nichts davon wird an den Anbieter oder an Dritte übertragen.</li>
-    <li>Gespeichert wird die Kennung, <strong>nicht das Kennwort</strong>.</li>
     <li>
-      Der Inhalt lässt sich jederzeit löschen — über die Einstellungen des
+      Der Inhalt lässt sich jederzeit löschen: unter <em>Einstellungen und
+      Daten</em> mit <em>Alles löschen</em>, über die Einstellungen des
       Browsers oder indem der Browserspeicher für diese Seite geleert wird.
       Unter <em>Einstellungen und Daten</em> gibt es zusätzlich einen Export
       und einen Import, um die eigenen Zahlen auf ein anderes Gerät zu holen.
@@ -255,17 +258,6 @@
     erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG) und erfolgt daher ohne gesonderte
     Einwilligung. Ein Cookie-Banner gibt es nicht, weil es nichts einzuwilligen
     gibt.
-  </p>
-
-  <h2>Anmeldung im Bereich Rauchfrei</h2>
-  <p>
-    Die Anmeldung läuft vollständig im Browser ab. Aus Name und Kennwort wird
-    dort eine Prüfsumme gebildet und mit einer im Quelltext hinterlegten Liste
-    verglichen. Weder Name noch Kennwort werden übertragen oder gespeichert.
-    Die Prüfsummen lassen sich nicht direkt zurückrechnen; da sie aber
-    öffentlich im Quelltext stehen, schützen sie nur bei einem ausreichend
-    langen, nicht erratbaren Kennwort. Es gibt kein Nutzerkonto auf einem
-    Server und keine Anmeldeprotokolle.
   </p>
 
   <h2>Kontaktaufnahme</h2>
@@ -305,7 +297,7 @@
   </p>
 
   <p class="stand">
-    Stand: November 2026 · <a href="/impressum.html">Impressum</a>
+    Stand: Dezember 2026 · <a href="/impressum.html">Impressum</a>
     · <a href="/">Zurück zur Startseite</a>
   </p>
 

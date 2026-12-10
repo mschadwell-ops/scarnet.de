@@ -12,26 +12,6 @@
    Ladefolge: basis.js, inhalte.js, rauchfrei.js
    ===================================================================== */
 
-/* ====================================================================
-   1. Zugänge
-   --------------------------------------------------------------------
-   Hier stehen nur Prüfsummen. Aus einem Hash lassen sich weder Name noch
-   Passwort zurückrechnen — beides steht also nirgends im Quelltext, auch
-   nicht in der Fassung, die auf GitHub liegt.
-
-   Neuen Zugang anlegen: setup.html öffnen, Name und Passwort eintragen,
-   die erzeugte Zeile hier in die Liste einfügen.
-
-   Ehrlich gesagt: Das ist Verschleierung, keine Festung. Wer den Hash
-   hat, kann schwache Passwörter durchprobieren. Nimm etwas, das nicht
-   in einer Wörterliste steht.
-   ==================================================================== */
-const KONTEN = [
-  { hash:"e9baa8463e3398cbeaf48a7520b3e197b11eddc60af6ffcd7838092f620fa4d0" },
-  { hash:"cc254845e459367949e126c5f6674c04252a5657a1da57c570647e375ceb2889" },
-  { hash:"0997d134dac77615f607b8269294354ab173e19b613096b72028fa5d5a30f7d5" }
-];
-
 /* ---------------------------------------------------------------------
    Passt das Markup zu diesem Skript?
    ---------------------------------------------------------------------
@@ -52,7 +32,7 @@ const KONTEN = [
    ist gewollt: was danach käme, würde ohnehin nur weitere Fehler werfen.
    --------------------------------------------------------------------- */
 (function markupPruefen(){
-  const noetig = ["anmeldeForm", "einrichtenForm", "ansichtApp", "zTage", "cdZeit",
+  const noetig = ["einrichtenForm", "ansichtApp", "zTage", "cdZeit",
                   "tagfenster", "tfZu", "muenze", "krise"];
   const fehlt = noetig.filter(id => !document.getElementById(id));
 
@@ -85,14 +65,14 @@ const KONTEN = [
 
   document.body.innerHTML =
     '<div style="max-width:34rem;margin:20vh auto;padding:0 1.5rem;' +
-    'font:400 1rem/1.6 ui-sans-serif,system-ui,sans-serif;color:#E9F2EE">' +
+    'font:400 1rem/1.6 ui-sans-serif,system-ui,sans-serif;color:#17324A">' +
     '<p style="font-size:1.3rem;font-weight:600;margin:0 0 .6rem">' +
     'Die Seite liess sich nicht vollstaendig laden.</p>' +
-    '<p style="color:#8CA8A0;margin:0 0 1.4rem">Automatisches Neuladen hat nicht ' +
+    '<p style="color:#4B6478;margin:0 0 1.4rem">Automatisches Neuladen hat nicht ' +
     'geholfen. Im Browser einmal die Daten dieser Seite loeschen raeumt das auf.</p>' +
-    '<button id="frischLaden" style="font:inherit;cursor:pointer;padding:.7rem 1.2rem;' +
-    'border-radius:.5rem;border:1px solid #62D6AE;background:#62D6AE;color:#062018;' +
-    'font-weight:650">Noch einmal versuchen</button></div>';
+    '<button id="frischLaden" style="font:inherit;cursor:pointer;padding:.75rem 1.3rem;' +
+    'border-radius:999px;border:0;background:#1667A0;color:#fff;' +
+    'font-weight:700">Noch einmal versuchen</button></div>';
 
   document.getElementById("frischLaden").onclick = function(){
     try { sessionStorage.removeItem("frischGeholt"); } catch (e) {}
@@ -107,7 +87,13 @@ const KONTEN = [
    5. Speicher — läuft auch weiter, wenn er gesperrt ist
    ==================================================================== */
 const SCHLUESSEL = "scarnet.rauchfrei.v1";
-const SITZUNG = "scarnet.rauchfrei.sitzung";
+/* Bis Fassung 26 gab es eine Anmeldung. Unter diesem Schluessel stand die
+   Kennung des angemeldeten Kontos, und die Daten lagen in SCHLUESSEL unter
+   genau dieser Kennung. Seit Fassung 27 gibt es nur noch ein Profil je
+   Browser, unter ICH. Der alte Schluessel wird nur noch gelesen, um beim
+   ersten Besuch die bisherigen Zahlen mitzunehmen. */
+const ALTE_SITZUNG = "scarnet.rauchfrei.sitzung";
+const ICH = "ich";
 let speicherGeht = true;
 let ramSpeicher = {};
 
@@ -129,18 +115,33 @@ function schreiben(daten){
     speicherGeht = false;
   }
 }
-function merkenSetzen(id, dauerhaft){
+
+/** Das Profil dieses Browsers — oder null, wenn noch nichts eingerichtet ist.
+ *
+ *  Umzug aus der Zeit mit Anmeldung: Liegt unter ICH noch nichts, aber unter
+ *  einer alten Kontokennung, wird dieses Profil uebernommen. Vorrang hat das
+ *  Konto, mit dem dieser Browser zuletzt angemeldet war; sonst das mit dem
+ *  fruehesten Start, also dem laengsten Lauf. Die alten Eintraege bleiben
+ *  unangetastet liegen — falls die Wahl einmal danebengeht, ist nichts weg. */
+function profilHolen(){
+  const alle = lesen();
+  if (alle[ICH] && Number.isFinite(alle[ICH].start)) return alle[ICH];
+
+  const alt = Object.keys(alle).filter(k =>
+    k !== ICH && alle[k] && Number.isFinite(alle[k].start));
+  if (!alt.length) return null;
+
+  let gemerkt = null;
   try {
-    (dauerhaft ? localStorage : sessionStorage).setItem(SITZUNG, id);
-  } catch (e) { /* dann eben nur für diesen Seitenaufruf */ }
-}
-function merkenLesen(){
-  try {
-    return localStorage.getItem(SITZUNG) || sessionStorage.getItem(SITZUNG);
-  } catch (e) { return null; }
-}
-function merkenLoeschen(){
-  try { localStorage.removeItem(SITZUNG); sessionStorage.removeItem(SITZUNG); } catch (e) {}
+    gemerkt = localStorage.getItem(ALTE_SITZUNG) || sessionStorage.getItem(ALTE_SITZUNG);
+  } catch (e) {}
+  const wahl = alt.indexOf(gemerkt) >= 0 ? gemerkt
+    : alt.reduce((a, b) => alle[a].start <= alle[b].start ? a : b);
+
+  alle[ICH] = alle[wahl];
+  schreiben(alle);
+  try { localStorage.removeItem(ALTE_SITZUNG); sessionStorage.removeItem(ALTE_SITZUNG); } catch (e) {}
+  return alle[ICH];
 }
 
 /* ====================================================================
@@ -201,12 +202,11 @@ function rechnen(profil, jetzt = Date.now()){
 /* ====================================================================
    7. Zustand und Ansichten
    ==================================================================== */
-let meineId = null;      // Kennung des angemeldeten Kontos
-let profil = null;       // dessen Daten
+let profil = null;       // die Daten dieses Browsers
 let uhrLaeuft = null;
 let letzterTag = -1;         // damit Spruch und Tagesliste nicht sekündlich neu gebaut werden
 
-const ANSICHTEN = ["ansichtAnmeldung", "ansichtEinrichten", "ansichtApp"];
+const ANSICHTEN = ["ansichtEinrichten", "ansichtApp"];
 function zeigen(welche){
   ANSICHTEN.forEach(a => $(a).hidden = (a !== welche));
 }
@@ -239,18 +239,18 @@ function datumKurz(ts){
   return `${d.getFullYear()}-${zz(d.getMonth()+1)}-${zz(d.getDate())}`;
 }
 
-/* ---------- Anmeldung ---------- */
-function anmelden(id){
-  meineId = id;
-  const alle = lesen();
-  profil = alle[id] || null;
+/* ---------- Öffnen ----------
+   Ohne Anmeldung gibt es genau zwei Wege: Es liegt schon ein Profil in
+   diesem Browser, dann laeuft der Zaehler sofort. Oder nicht, dann kommt
+   die Ersteinrichtung. */
+function oeffnen(){
+  profil = profilHolen();
 
   if (!profil){
     const jetzt = inFeld(Date.now());
     $("fStart").value = jetzt;   // Voreinstellung: genau jetzt
     $("fStart").max = jetzt;
     zeigen("ansichtEinrichten");
-    $("fStart").focus();
     return;
   }
   starten();
@@ -272,32 +272,13 @@ function starten(){
      Wenn etwas gemeldet wird, steht damit sofort fest, ob es die aktuelle
      Fassung war oder eine aus dem Zwischenspeicher. */
   $("fassungZeile").textContent =
-    "Fassung " + FASSUNG + " · " + FASSUNG_DATUM + " · by scaR";
+    "Fassung " + FASSUNG + " vom " + FASSUNG_DATUM + ", by scaR";
   wellenZeichnen();
 
   zeichnen();
   clearInterval(uhrLaeuft);
   uhrLaeuft = setInterval(zeichnen, 1000);
 }
-
-$("anmeldeForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const name = $("fName").value, pass = $("fPass").value;
-  const fehler = $("anmeldeFehler");
-  if (!name.trim() || !pass){ fehler.textContent = "Bitte beides ausfüllen."; return; }
-
-  const id = kennung(name, pass);
-  const konto = KONTEN.find(k => k.hash === id);
-  if (!konto){
-    fehler.textContent = "Name oder Passwort stimmt nicht.";
-    $("fPass").select();
-    return;
-  }
-  fehler.textContent = "";
-  merkenSetzen(id, $("fMerken").checked);
-  $("fPass").value = "";
-  anmelden(id);
-});
 
 $("einrichtenForm").addEventListener("submit", e => {
   e.preventDefault();
@@ -333,17 +314,25 @@ $("einrichtenForm").addEventListener("submit", e => {
 
 function sichern(){
   const alle = lesen();
-  alle[meineId] = profil;
+  alle[ICH] = profil;
   schreiben(alle);
 }
 
-$("bAbmelden").onclick = () => {
-  merkenLoeschen();
+/* Ersetzt das fruehere Abmelden: ohne Konten ist das der einzige Weg, in
+   diesem Browser wieder bei null anzufangen. Die Rueckfrage nennt, was
+   verloren geht, weil es sich nicht zuruecknehmen laesst. */
+$("bLoeschen").onclick = () => {
+  if (!confirm("Alle Angaben in diesem Browser löschen und neu einrichten? "
+      + "Das lässt sich nicht rückgängig machen. Wer die Zahlen behalten will, "
+      + "exportiert sie vorher.")) return;
   clearInterval(uhrLaeuft);
-  meineId = null; profil = null;
-  $("fName").value = ""; $("fPass").value = "";
-  zeigen("ansichtAnmeldung");
-  $("fName").focus();
+  try { localStorage.removeItem(SCHLUESSEL); localStorage.removeItem(ALTE_SITZUNG); } catch (e) {}
+  ramSpeicher = {};
+  profil = null;
+  letzterTag = -1;
+  $("einstellungen").open = false;
+  oeffnen();
+  window.scrollTo(0, 0);
 };
 
 /* ---------- Zeichnen ---------- */
@@ -375,6 +364,11 @@ function zeichnen(){
     $("zTage").textContent = zahl(w.tage);
     $("zTageWort").textContent = w.tage === 1 ? " Tag" : " Tagen";
   }
+  /* Die Zahl steht in einer runden Scheibe. Je laenger sie wird, desto
+     kleiner muss sie gesetzt sein, sonst stoesst sie an den Rand. */
+  const stellen = String($("zTage").textContent.length);
+  if ($("zTage").parentElement.dataset.stellen !== stellen)
+    $("zTage").parentElement.dataset.stellen = stellen;
 
   // Der Rauch der ersten 24 Stunden. Voll beim Start, gleichmäßig dünner,
   // und genau dann verschwunden, wenn Tag 1 freigeschaltet wird. Bewusst
@@ -382,6 +376,7 @@ function zeichnen(){
   // obwohl da noch ein halber Tag vor einem liegt.
   const rest = Math.max(0, 1 - w.verstrichen / TAG);
   $("rauch").style.setProperty("--rauch", rest.toFixed(3));
+  himmelSetzen("dunst", rest);
 
   /* Auf ganze Cent abschneiden, nicht runden. euro() rundet ueber
      toLocaleString, die Muenze rechnet mit Math.floor — dadurch zeigte die
@@ -545,7 +540,10 @@ function stattZeichnen(){
 }
 
 function spruchZeichnen(tage){
-  const versatz = parseInt(meineId.slice(0, 6), 16) % SPRUECHE.length;
+  /* Versatz je Profil, damit zwei Leute am selben Tag nicht denselben Spruch
+     lesen. Frueher kam er aus der Kontokennung; der Startzeitpunkt ist genauso
+     fest und genauso verschieden. */
+  const versatz = Math.floor(profil.start / 1000) % SPRUECHE.length;
   const s = SPRUECHE[(tage + versatz) % SPRUECHE.length];
   const namen = { fakt:"Fakt", mut:"Zuspruch", tipp:"Tipp", blick:"Ach übrigens" };
   $("sArt").textContent = namen[s.k] || "Gedanke";
@@ -691,7 +689,7 @@ function tageZeichnen(fertig, p, frischNr){
       : zahl(rest) + " weitere Tage anzeigen";
   }
 
-  $("anzahlFrei").textContent = fertig === 1 ? "· 1 Tag" : "· " + zahl(fertig) + " Tage";
+  $("anzahlFrei").textContent = fertig === 1 ? "1 Tag" : zahl(fertig) + " Tage";
   gruppenTitel();
 }
 
@@ -750,7 +748,7 @@ function wellenZeichnen(){
   }).join("");
 
   const anzahl = profil.wellen || 0;
-  $("wellenZahl").textContent = "· " + (anzahl === 1 ? "1 Welle" : zahl(anzahl) + " Wellen");
+  $("wellenZahl").textContent = anzahl === 1 ? "1 Welle" : zahl(anzahl) + " Wellen";
 
   const t = naechste === -1 ? null : WELLEN[naechste];
   $("wellenText").textContent = anzahl === 0
@@ -1392,7 +1390,11 @@ function naechstesZeichnen(w){
 
   const feld = $("cdSegmente");
   if (feld.childElementCount !== 24){
-    feld.innerHTML = "<i></i>".repeat(24);
+    /* Jede Stunde ein Strich im Ring um die Tageszahl. Der Index steht im
+       Strich selbst, das CSS dreht ihn damit an seinen Platz. */
+    let h = "";
+    for (let i = 0; i < 24; i++) h += '<i style="--i:' + i + '"></i>';
+    feld.innerHTML = h;
   }
 
   const voll   = Math.floor(imTag / STD);            // abgeschlossene Stunden
@@ -1403,14 +1405,29 @@ function naechstesZeichnen(w){
     const soll = i < voll ? "an" : (i === voll ? "jetzt" : "");
     if (seg.className !== soll) seg.className = soll;
 
-    if (i === voll){
-      const p = anteil.toFixed(1) + "%";
-      seg.style.background = `linear-gradient(90deg, var(--air) ${p}, var(--surface-2) ${p})`;
-    } else if (seg.style.background){
-      seg.style.background = "";
+    /* Die laufende Stunde fuellt sich von innen nach aussen. Nur die Zahl
+       kommt von hier, wie sie aussieht, entscheidet das CSS. */
+    const fuell = i === voll ? (anteil / 100).toFixed(3) : "";
+    if (seg.style.getPropertyValue("--fuell") !== fuell){
+      if (fuell) seg.style.setProperty("--fuell", fuell);
+      else seg.style.removeProperty("--fuell");
     }
   }
   $("cdStunden").textContent = voll;
+
+  /* Die Sonne im Himmel steigt mit den Stunden bis zum naechsten Tag. */
+  himmelSetzen("sonne", imTag / TAG);
+}
+
+/* Reicht Werte an den 3D-Himmel weiter (js/himmel.js). Fehlt er — kein
+   WebGL, Datei nicht geladen —, passiert schlicht nichts. Neu gezeichnet
+   wird ein stehender Himmel nur, wenn sich sichtbar etwas geaendert hat. */
+function himmelSetzen(was, wert){
+  const h = window.HIMMEL;
+  if (!h) return;
+  const alt = +h[was] || 0;
+  h[was] = wert;
+  if (Math.abs(alt - wert) > 0.004 && typeof h.neu === "function") h.neu();
 }
 
 /* ---------- Einstellungen ---------- */
@@ -1569,7 +1586,9 @@ document.addEventListener("keydown", e => {
    Alles liegt in der Zählerkarte, nicht über der Seite: die Belohnung
    gehört zu der Zahl, die sich gerade geändert hat.
    --------------------------------------------------------------------- */
-const FUNKENFARBEN = ["#FFE7B2", "#D9A94F", "#62D6AE", "#FFFFFF", "#F0C97A"];
+/* Muessen auf hellem Himmel und im Dunkelmodus gleichermassen zu sehen sein —
+   reines Weiss und blasses Gelb gingen auf dem hellen Grund unter. */
+const FUNKENFARBEN = ["#E3A63B", "#1E8EA3", "#F2C25E", "#56BBCD", "#C9772B"];
 
 /* Ort und Zeitpunkt der drei Salven. Die erste sitzt hinter der Zahl, die
    beiden anderen versetzt daneben — alle drei an derselben Stelle sähe aus
@@ -1659,29 +1678,24 @@ function feuerwerk(tage){
 /* ---------------------------------------------------------------------
    Start — und zwar als ALLERLETZTES in dieser Datei
    ---------------------------------------------------------------------
-   Dieser Block stand frueher in der Mitte. Wer „Angemeldet bleiben“ gesetzt
-   hat, wird hier ohne Formular angemeldet, und das ruft ueber starten()
-   sofort zeichnen() auf — mitten im Laden der Datei. Alles, was weiter
-   unten mit const oder let angelegt wird, existiert zu diesem Zeitpunkt
-   noch nicht.
+   Dieser Block stand frueher in der Mitte. Liegt schon ein Profil im
+   Browser, ruft oeffnen() ueber starten() sofort zeichnen() auf — mitten
+   im Laden der Datei. Alles, was weiter unten mit const oder let angelegt
+   wird, existiert zu diesem Zeitpunkt noch nicht.
 
    Am 18.08.2026 genau daran gescheitert: das Feuerwerk beim Tageswechsel
    griff auf seine Salvenliste zu, die vierzig Zeilen spaeter steht. Der
    Fehler war „Cannot access SALVEN before initialization“, zeichnen() brach
    ab, und in der Countdown-Karte blieb der Platzhalter „In –“ stehen.
 
-   Warum es beim Testen nie auffiel: ich habe mich immer ueber das Formular
-   angemeldet, also erst nachdem die Datei fertig durchgelaufen war. Nur der
-   gemerkte Zugang laeuft mitten im Laden — und den benutzen die Leute.
+   Warum es beim Testen nie auffiel: ich bin immer ueber ein Formular
+   eingestiegen, also erst nachdem die Datei fertig durchgelaufen war. Nur der
+   Weg mit vorhandenem Profil laeuft mitten im Laden — und den nehmen die
+   Leute jeden Tag.
 
    Am Ende der Datei kann das nicht mehr passieren, egal was spaeter noch
    dazukommt.
    --------------------------------------------------------------------- */
 (function los(){
-  const gemerkt = merkenLesen();
-  if (gemerkt && KONTEN.some(k => k.hash === gemerkt)){
-    anmelden(gemerkt);
-  } else {
-    zeigen("ansichtAnmeldung");
-  }
+  oeffnen();
 })();

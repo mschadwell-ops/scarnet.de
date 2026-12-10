@@ -8,8 +8,8 @@ vom Branch `main`. Kein Build, kein Generator — was hier liegt, ist die Seite.
 | Datei | Zweck |
 |---|---|
 | `index.html` | Startseite: Hero-Bild und Menü |
-| `rauchfrei.html` | Reiter „Rauchfrei“ — Anmeldung und Zähler, alles in einer Datei |
-| `setup.html` | Werkzeug, um Zugänge zu erzeugen. Nicht im Menü verlinkt |
+| `rauchfrei.html` | Reiter „Rauchfrei“ — Zähler mit 3D-Himmel; Gestaltung in `css/`, Logik in `js/` |
+| `js/himmel.js` | Der 3D-Himmel im Rauchfrei-Bereich, reines WebGL ohne Bibliothek |
 | `impressum.html` | Anbieterkennzeichnung nach § 5 DDG |
 | `datenschutz.html` | Datenschutzerklärung |
 | `Welcome.jpg` | Hero-Bild quer (1672 × 941), ab Viewport ≥ 769 px |
@@ -55,10 +55,15 @@ Schriftanfrage raus.
 | `manrope.woff2` | 24 KB | 200–800 |
 | `inter.woff2` | 47 KB | 100–900 |
 
-Umschalten heißt: `--sans` in `css/rauchfrei.css`, `impressum.html`,
-`datenschutz.html` und `setup.html` ändern, die `font-family` auf `html, body`
-in `index.html`, **und den Preload in `index.html` mitziehen** — sonst wird die
-falsche Schrift vorgeladen. Danach `FASSUNG` hochzählen.
+Umschalten heißt: `--sans` in `impressum.html` und `datenschutz.html` ändern,
+die `font-family` auf `html, body` in `index.html`, **und den Preload in
+`index.html` mitziehen** — sonst wird die falsche Schrift vorgeladen.
+
+**Ausnahme Rauchfrei:** Seit Fassung 27 (Dezember 2026) trägt der
+Rauchfrei-Bereich **Manrope**, freundlicher und runder als Space Grotesk.
+Eingestellt in `css/rauchfrei.css` (`--sans`) und vorgeladen in
+`rauchfrei.html`. Wer dort wechselt, zieht beides mit, zählt `FASSUNG` hoch
+und ändert den Absatz „Keine Einbindung Dritter“ in `datenschutz.html`.
 
 Geladen wird nur die lateinische Teilmenge; die deckt äöü und ß ab, `latin-ext`
 wäre für Deutsch unnötiger Ballast. Npm wurde nur zum Beschaffen gebraucht —
@@ -73,27 +78,36 @@ ergänzen, und auf der neuen Seite bekommt der eigene Reiter
 gemeinsame Datei, die jede Seite erst laden müsste. Ab etwa sechs Reitern
 lohnt sich der Umbau.
 
-## Zugänge für den Rauchfrei-Bereich
+## Der Rauchfrei-Bereich seit Fassung 27
 
-In `rauchfrei.html` steht im Abschnitt `KONTEN` eine Liste von Prüfsummen.
-Aus einer Prüfsumme lassen sich weder Name noch Passwort zurückrechnen, also
-steht beides nirgends im Quelltext.
+**Keine Anmeldung mehr** (seit 10.12.2026). Wer die Seite zum ersten Mal
+öffnet, landet in der Ersteinrichtung; wer schon Zahlen im Browser hat, direkt
+beim Zähler. `setup.html`, die Prüfsummen-Liste `KONTEN` und der SHA-256 in
+`basis.js` sind entfernt.
 
-Neuen Zugang anlegen:
+Bis Fassung 26 lagen die Daten in `scarnet.rauchfrei.v1` unter der Kennung des
+Kontos. Seitdem liegt das eine Profil dort unter dem Schlüssel `ich`. Beim
+ersten Besuch übernimmt `profilHolen()` das alte Profil: zuerst das Konto, mit
+dem der Browser zuletzt angemeldet war (`scarnet.rauchfrei.sitzung`, wird danach
+gelöscht), sonst das mit dem frühesten Start. Die alten Einträge bleiben liegen,
+damit bei einer falschen Wahl nichts verloren ist. Unter „Einstellungen und
+Daten“ löscht **Alles löschen** den ganzen Speicher und startet neu.
 
-1. `setup.html` öffnen
-2. Name und Passwort eintragen, Zeile erzeugen
-3. Zeile in `rauchfrei.html` in die Liste `KONTEN` einfügen
+**Gestaltung „Morgenhimmel“.** Hell statt des früheren dunklen Grüns. Oben
+liegt ein 3D-Himmel (`js/himmel.js`): Wolken aus weichen Kugeln, aufsteigende
+Luftblasen, eine Sonne. Reines WebGL, keine Bibliothek, nichts von außen. Zwei
+Werte kommen aus der Anwendung über `window.HIMMEL`:
 
-Zu welchem Namen ein Hash gehört, steht absichtlich nirgends — sonst stünden
-die Namen ja doch wieder im Quelltext. Wer sich anmelden will, muss den Namen
-kennen. Ein Kennwort ändern heißt: neue Zeile erzeugen, alte ersetzen.
+- `dunst` — der Rauch des ersten Tages. Der Himmel ist zu Beginn grau
+  verhangen und klart in 24 Stunden auf.
+- `sonne` — die Stunden bis zum nächsten Tag. Die Sonne steigt mit.
 
-Das Passwort wird dabei nur im Browser verarbeitet. Es sollte nicht in einer
-Wörterliste stehen: Die Prüfsumme ist öffentlich, und schwache Passwörter
-lassen sich durchprobieren. Diese Anmeldung ist Verschleierung, nicht
-Verschlüsselung — für zwei Leute, die ihre rauchfreien Tage zählen, reicht
-das, für Geheimnisse nicht.
+Ohne WebGL bleibt ein CSS-Verlauf stehen; bei „Bewegung reduzieren“ steht der
+Himmel still. Läuft er außer Sicht oder ist der Tab im Hintergrund, rechnet er
+nicht.
+
+Die Tageszahl steht in einem Ring aus 24 Strichen, einer je Stunde bis zum
+nächsten freigeschalteten Tag.
 
 ## Wo die Daten liegen
 
@@ -141,8 +155,7 @@ Handybrowsers, die ein `fixed`-Element auf `bottom:0` verdecken würde. Im
 Rauchfrei-Bereich steht sie als Letztes im `.wrap`, also innerhalb der 88 Pixel
 Bodenabstand, die den Krisenknopf freihalten.
 
-Beide Rechtsseiten sind für sich vollständig, mit eigenem `<style>` im Kopf —
-wie `setup.html`. Wer am Menü oder an der Farbwelt etwas ändert, muss es in
+Beide Rechtsseiten sind für sich vollständig, mit eigenem `<style>` im Kopf. Wer am Menü oder an der Farbwelt etwas ändert, muss es in
 beiden Dateien tun.
 
 **Name und ladungsfähige Anschrift stehen auf beiden Seiten** (seit November

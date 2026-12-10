@@ -20,7 +20,8 @@ gehostete Dateien. Was auf dem Entwicklungsrechner passiert, geht niemanden
 etwas an. Beides nicht verwechseln.
 
 Seit dem 20.08.2026 läuft die Seite auf **Space Grotesk**, selbst gehostet aus
-`schriften/`. Zwei weitere liegen daneben, unbenutzt und deshalb ohne Kosten für
+`schriften/`. Der Rauchfrei-Bereich trägt seit Fassung 27 **Manrope** aus
+demselben Ordner. Inter liegt daneben, unbenutzt und deshalb ohne Kosten für
 den Besucher. Details und der Weg zum Umschalten stehen im README — dabei immer
 den **Preload in `index.html`** mitziehen und `FASSUNG` hochzählen.
 
@@ -31,8 +32,7 @@ Wer die Schrift wechselt, muss den Absatz „Keine Einbindung Dritter" in
 
 `FASSUNG` in `js/basis.js` muss übereinstimmen mit:
 
-- jedem `?v=` in `rauchfrei.html` (vier Stück: CSS und drei Skripte)
-- dem `?v=` in `setup.html`
+- jedem `?v=` in `rauchfrei.html` (fünf Stück: CSS und vier Skripte)
 - der Konstante `ERWARTET` im Wächter-Skript am Ende von `rauchfrei.html`
 
 **Bei jeder Änderung an CSS oder JS hochzählen.** GitHub Pages liefert jede
@@ -43,7 +43,7 @@ lädt der Rauchfrei-Bereich ohne Meldung, stimmen die Zahlen.
 Gegenprobe:
 
 ```bash
-grep -n "const FASSUNG" js/basis.js; grep -o "?v=[0-9]*" rauchfrei.html setup.html | sort -u
+grep -n "const FASSUNG" js/basis.js; grep -o "?v=[0-9]*" rauchfrei.html | sort -u; grep -n "ERWARTET =" rauchfrei.html
 ```
 
 ## 3. Bilder
@@ -88,9 +88,13 @@ Er liegt `fixed` mit `z-index:20` und überlappt beim Vorbeiscrollen
 Bedienelemente. Die 88 px `padding-bottom` am `.wrap` sorgen dafür, dass am
 Scroll-Ende nichts verdeckt bleibt. **Geprüft, kein Fehler, nicht melden.**
 
-Zugänge stehen als SHA-256 in `KONTEN` (`js/rauchfrei.js`). Das Kennwort steht
-nirgends im Repository und darf dort auch nie landen — es stand dort schon
-einmal. Neue Zugänge über `setup.html`.
+**Keine Anmeldung** seit Fassung 27 (10.12.2026), auf Wunsch entfernt — nicht
+wieder einbauen, ohne zu fragen. Daten liegen je Browser unter dem Schlüssel
+`ich`; alte Profile aus der Zeit mit Konten übernimmt `profilHolen()`.
+
+Der 3D-Himmel (`js/himmel.js`) ist reines WebGL ohne Bibliothek. Keine
+Three.js-Datei von einem CDN einbinden (Regel 1). Er ist verzichtbar: Fällt er
+aus, bleibt ein CSS-Verlauf, und der Wächter prüft ihn absichtlich nicht.
 
 ## 6. Prüfen
 
@@ -101,8 +105,9 @@ python3 -m http.server 8765
 ```
 
 Echtes localhost, damit relative Pfade und `localStorage` funktionieren — unter
-`file://` und `data:` fällt beides aus. Dann `pruefung()` **ohne Argument** in
-der Konsole; das Kennwort tippt der Nutzer selbst.
+`file://` und `data:` fällt beides aus. Dann im zusammengesetzten Prüfabzug
+(`werkzeug/LIESMICH.md`) `pruefung()` in der Konsole. Ein Kennwort gibt es
+seit Fassung 27 nicht mehr.
 
 **Merkmal für einen echten Lauf: rund 80 in „… Kennungen angesprochen".** Steht
 dort eine einstellige Zahl, wurden nur eingebettete Skripte gesehen und der Lauf
@@ -111,7 +116,7 @@ hat nichts geprüft.
 Bekannte Lücke: `werkzeug/pruefung.js` sieht nur Daten, nie die **Ausgabe**.
 Sprachfehler im zur Laufzeit erzeugten Text („seit 2 Tage" statt „Tagen") kann
 er nicht finden. Nach dem Ausliefern über den echten Weg gegenprüfen —
-Startseite, Reiter, anmelden — nicht nur per `curl`.
+Startseite, Reiter, Zähler ansehen — nicht nur per `curl`.
 
 ## 7. Arbeitskopie
 

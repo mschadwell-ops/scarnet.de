@@ -12,18 +12,12 @@
 
    Aufruf im Browser:  pruefung()
    ===================================================================== */
-function pruefung(kennwort){
-  /* Das Kennwort kommt als Argument herein und steht NICHT in dieser Datei.
-     Es stand hier einmal im Klartext — in einem oeffentlichen Repository und
-     damit ueber raw.githubusercontent.com fuer jeden abrufbar. Ein
-     Pruefwerkzeug, das die Zugaenge verraet, die es pruefen soll, ist
-     schlimmer als gar keins.
-
-     Aufruf:  pruefung("kennwort")   oder  pruefung()  und dann eintippen. */
-  const pass = kennwort || (typeof prompt === "function"
-    ? prompt("Kennwort fuer den Pruefzugang (steht bewusst nicht im Repository)")
-    : "");
-  if (!pass) return "Abgebrochen: ohne Kennwort laesst sich die Anmeldung nicht pruefen.";
+function pruefung(){
+  /* Seit Fassung 27 gibt es keine Anmeldung mehr und damit auch kein
+     Pruefkennwort. Der Lauf arbeitet mit dem Profil dieses Browsers und
+     stellt es am Ende wieder her. */
+  let gesichert = null;
+  try { gesichert = localStorage.getItem(SCHLUESSEL); } catch (e) {}
 
   const zeilen = [];
   let fehler = 0;
@@ -35,9 +29,14 @@ function pruefung(kennwort){
   const setz = (id,v) => { const e = document.getElementById(id); if (e) e.value = v; };
   const ab   = id     => { const e = document.getElementById(id);
                            if (e) e.dispatchEvent(new Event("submit",{cancelable:true,bubbles:true})); };
-  const anmeldenAlsMarie = () => {
-    setz("fName","Marie"); setz("fPass", pass); ab("anmeldeForm");
+  /* Frisch beginnen: kein Profil im Speicher, Ersteinrichtung zeigen. */
+  const frisch = () => {
+    try { localStorage.removeItem(SCHLUESSEL); } catch (e) {}
+    ramSpeicher = {}; profil = null; letzterTag = -1;
+    oeffnen();
   };
+  /* Wie beim Neuladen: Profil liegt im Speicher, Zaehler startet sofort. */
+  const mitProfil = () => { letzterTag = -1; oeffnen(); };
   const einrichten = (msHer, menge) => {
     setz("fStart", inFeld(Date.now() - msHer)); setz("fMenge", String(menge || 20));
     ab("einrichtenForm");
@@ -94,8 +93,8 @@ function pruefung(kennwort){
 
   /* -------------------------------------------------------------------
      2. Steht der Startblock wirklich als Letztes?
-     Ursache von „In –“ am 18.08., zweiter Anlauf: der gemerkte Zugang
-     meldet mitten im Laden an und ruft zeichnen() auf. Alles, was danach
+     Ursache von „In –“ am 18.08., zweiter Anlauf: liegt ein Profil im
+     Browser, ruft oeffnen() mitten im Laden zeichnen() auf. Alles, was danach
      mit const angelegt wird, ist zu dem Zeitpunkt in der zeitlichen
      Totzone. Genau daran ist das Feuerwerk gescheitert.
      ------------------------------------------------------------------- */
@@ -106,7 +105,7 @@ function pruefung(kennwort){
   while ((m = dekl.exec(quelle))) letzteDekl = m.index;
   pruef(startAb > letzteDekl,
     "Startblock steht hinter der letzten Konstanten"
-    + (startAb > letzteDekl ? "" : " — der gemerkte Zugang läuft sonst in die Totzone"));
+    + (startAb > letzteDekl ? "" : " — der Start mit Profil läuft sonst in die Totzone"));
 
   /* Fassungsnummer an drei Stellen: die Konstante in basis.js, die
      Erwartung im Waechter oben im Markup, und das Datum daneben. Wer eine
@@ -119,29 +118,44 @@ function pruefung(kennwort){
     "FASSUNG_DATUM ist ein Datum (" + FASSUNG_DATUM + ")");
 
   /* -------------------------------------------------------------------
-     3. Die vier Einstiegswege. Ich melde mich beim Bauen immer über das
-     Formular an — der gemerkte Zugang ist der, den die Leute nehmen, und
-     genau der lief nie durch meine Hände.
+     3. Die Einstiegswege. Beim Bauen steigt man ueber das Formular ein —
+     der Weg mit vorhandenem Profil ist der, den die Leute nehmen. Dazu
+     der Umzug aus der Zeit mit Anmeldung (bis Fassung 26).
      ------------------------------------------------------------------- */
   kopf("3. Einstiegswege");
 
-  anmeldenAlsMarie();
-  pruef(!document.getElementById("ansichtAnmeldung") ||
-        document.getElementById("ansichtAnmeldung").hidden, "Anmeldung über das Formular");
+  frisch();
+  pruef(!document.getElementById("ansichtEinrichten").hidden, "ohne Profil: Ersteinrichtung");
 
   einrichten(5*86400000 + 3600000, 20);
   pruef(!document.getElementById("ansichtApp").hidden, "Ersteinrichtung");
   pruef(profil.gesehenerTag === Math.floor(rechnen(profil).verstrichen / 86400000),
     "Ersteinrichtung feiert keinen Tag, der nie erlebt wurde");
 
-  merkenSetzen(meineId, true);
   let f = null;
-  letzterTag = -1;
-  try { anmelden(meineId); } catch (e){ f = e; }
-  pruef(!f, "gemerkter Zugang, mitten im Laden" + (f ? " — wirft " + f.message : ""));
+  try { mitProfil(); } catch (e){ f = e; }
+  pruef(!f, "vorhandenes Profil, wie beim Neuladen" + (f ? " — wirft " + f.message : ""));
   pruef(document.getElementById("cdZeit").textContent.indexOf("–") < 0,
-    "Countdown ist nach dem Anmelden gefüllt, nicht „–“");
-  merkenLoeschen();
+    "Countdown ist gefüllt, nicht „–“");
+
+  /* Umzug aus der Zeit mit Anmeldung: Daten unter einer alten Kennung,
+     die gemerkte Sitzung zeigt auf eines von zwei Konten. */
+  try {
+    const t = Date.now() - 12*86400000;
+    localStorage.setItem(SCHLUESSEL, JSON.stringify({
+      "aaa": { start: t, menge: 15, preis: 9, proSchachtel: 20 },
+      "bbb": { start: t - 99*86400000, menge: 30, preis: 9, proSchachtel: 20 }
+    }));
+    localStorage.setItem(ALTE_SITZUNG, "aaa");
+  } catch (e) {}
+  ramSpeicher = {}; profil = null; mitProfil();
+  pruef(profil && profil.menge === 15, "Umzug: das zuletzt angemeldete Konto wird übernommen");
+  pruef(!localStorage.getItem(ALTE_SITZUNG), "Umzug: alte Sitzung ist aufgeräumt");
+  try { localStorage.removeItem(ALTE_SITZUNG);
+        localStorage.setItem(SCHLUESSEL, JSON.stringify({ "bbb": { start: Date.now() - 40*86400000, menge: 30, preis: 9, proSchachtel: 20 },
+                                                          "ccc": { start: Date.now() - 3*86400000,  menge: 5,  preis: 9, proSchachtel: 20 } })); } catch (e) {}
+  ramSpeicher = {}; profil = null; mitProfil();
+  pruef(profil && profil.menge === 30, "Umzug ohne Sitzung: der längste Lauf wird übernommen");
 
   const vorher = profil.rueckfaelle || 0;
   rueckfallEintragen();
@@ -153,7 +167,7 @@ function pruefung(kennwort){
      ich immer mit siebzehn Tagen getestet habe.
      ------------------------------------------------------------------- */
   kopf("4. Zeitliche Randzustände");
-  anmeldenAlsMarie();
+  mitProfil();
   [[0,0], [0,13], [0,23], [1,1], [6,23], [7,1], [29,23], [30,1], [100,1], [400,1], [4000,1]]
     .forEach(([t, s]) => {
       const e = stand(t, s);
@@ -242,7 +256,7 @@ function pruefung(kennwort){
      getestet habe. Jetzt prüft das hier.
      ------------------------------------------------------------------- */
   kopf("8b. Leere Bereiche");
-  anmeldenAlsMarie();
+  mitProfil();
   profil.wellen = 0; profil.wellenNacht = 0; profil.ruheErreicht = false;
   const sicht = id => { const e = document.getElementById(id); return !!e && !e.hidden; };
 
@@ -336,6 +350,14 @@ function pruefung(kennwort){
       + [...karte.children].map(e => e.className.split(" ")[0]).join(", ") + ")");
   }
   sauber();
+
+  /* Das Profil dieses Browsers so zuruecklegen, wie es vorher war. */
+  try {
+    if (gesichert === null) localStorage.removeItem(SCHLUESSEL);
+    else localStorage.setItem(SCHLUESSEL, gesichert);
+  } catch (e) {}
+  ramSpeicher = {}; profil = null; letzterTag = -1;
+  oeffnen();
 
   zeilen.unshift(fehler === 0
     ? "PRÜFLAUF SAUBER — nichts gefunden"
