@@ -14,7 +14,7 @@
 <!-- Die Schrift steckt im CSS und würde sonst erst spät entdeckt. -->
 <link rel="preload" as="font" type="font/woff2" href="schriften/manrope.woff2" crossorigin>
 
-<link rel="stylesheet" href="css/rauchfrei.css?v=29">
+<link rel="stylesheet" href="css/rauchfrei.css?v=30">
 </head>
 
 <body>
@@ -203,7 +203,7 @@
               <span class="pille" id="wellenZahl"></span>
             </div>
             <p class="karten-hinweis">Zählt jedes Mal, wenn dich das Verlangen gepackt hat,
-              du unten rechts auf „Schwach?“ gedrückt und die Welle ausgesessen hast.</p>
+              du unten rechts auf „Schmacht?“ getippt und die Welle ausgesessen hast.</p>
             <ul class="trophaeen wellen" id="wellen"></ul>
             <p class="tr-text" id="wellenText"></p>
           </section>
@@ -304,12 +304,16 @@
 
     <p class="fuss" id="speicherWarnung" hidden></p>
 
-    <!-- Klein und zurückhaltend in der Ecke: erreichbar, ohne das Thema
-         ständig ins Blickfeld zu schieben. Ein dauerhaft sichtbarer
-         Rauch-Hinweis wäre selbst ein Auslöser. -->
+    <!-- Der Knopf für den schwachen Moment. Bis Fassung 29 hieß er
+         „Schwach?“, war halb durchsichtig und kaum zu finden — gewollt, weil
+         ein ständig sichtbarer Rauch-Hinweis selbst ein Auslöser ist. Auf
+         Wunsch jetzt gut sichtbar und mit Maiks Wort: „Schmacht?“ — Ruhrpott
+         für das Verlangen nach einer Zigarette. Dazu ein ruhig atmender
+         Kreis, denn Durchatmen ist das, was der Knopf öffnet. -->
     <button type="button" class="krisenknopf" id="bKrise"
-            aria-label="Ich bin gerade schwach und würde gerne rauchen">
-      Schwach?
+            aria-label="Schmacht? Drei Minuten durchatmen">
+      <span class="kk-kreis" aria-hidden="true"></span>
+      <span class="kk-text">Schmacht?</span>
     </button>
   </section>
 
@@ -376,10 +380,10 @@
 
      Zum Prüfen ohne Server setzt werkzeug/LIESMICH.md alles zu einer Datei
      zusammen. -->
-<script src="js/basis.js?v=29"></script>
-<script src="js/inhalte.js?v=29"></script>
-<script src="js/himmel.js?v=29"></script>
-<script src="js/rauchfrei.js?v=29"></script>
+<script src="js/basis.js?v=30"></script>
+<script src="js/inhalte.js?v=30"></script>
+<script src="js/himmel.js?v=30"></script>
+<script src="js/rauchfrei.js?v=30"></script>
 
 <!-- Zwei Dinge können schiefgehen, und beide sehen für den Nutzer gleich aus:
      eine der Dateien lädt nicht, oder sie lädt in einer anderen Fassung als
@@ -389,7 +393,7 @@
      der zeitlichen Totzone eine Ausnahme wirft. -->
 <script>
 (function(){
-  var ERWARTET = 29, grund = "";
+  var ERWARTET = 30, grund = "";
   try {
     if (typeof $ !== "function" || typeof SPRUECHE === "undefined"
         || typeof zeichnen !== "function")

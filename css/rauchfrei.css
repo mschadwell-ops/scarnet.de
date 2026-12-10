@@ -154,7 +154,7 @@ p{ margin:0; }
 .wrap{
   position:relative;
   max-width:1080px; margin:0 auto;
-  padding:22px 18px 96px;
+  padding:22px 18px 110px;
   padding-left:max(18px, env(safe-area-inset-left));
   padding-right:max(18px, env(safe-area-inset-right));
 }
@@ -684,30 +684,35 @@ details.mehr summary:hover{ color:var(--tinte); }
 }
 .rechtsfuss a:hover{ color:var(--tinte); background:var(--blatt); }
 
-/* ---------- Krisenknopf ----------
-   Klein, rund, in der Ecke und im Ruhezustand halb durchsichtig. Ein
-   dauerhaft sichtbarer Knopf mit Rauch-Bezug ist selbst ein Hinweisreiz.
-   Nicht auffälliger machen (CLAUDE.md, Abschnitt 5). */
+/* ---------- Krisenknopf „Schmacht?“ ----------
+   Seit Fassung 30 gut sichtbar: volle Deckkraft, Himmelblau, mit einem
+   Kreis, der langsam atmet (10 Sekunden, derselbe Takt wie im Fenster).
+   „Schmacht“ ist Ruhrpott für das Verlangen — Maiks Wort, nicht „Schwach?“. */
 .krisenknopf{
   position:fixed;
   right:calc(16px + env(safe-area-inset-right));
   bottom:calc(16px + env(safe-area-inset-bottom));
   z-index:20;
-  padding:12px 19px; min-height:46px;
-  border:1.5px solid rgba(192,80,47,.3);
-  background:rgba(255,255,255,.8);
-  backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);
-  color:var(--koralle);
-  font-size:14px; line-height:1;
-  box-shadow:0 6px 20px -8px rgba(23,50,74,.35);
-  opacity:.6;
-  transition:opacity .25s, background .2s, border-color .2s;
+  display:inline-flex; align-items:center; gap:10px;
+  padding:10px 20px 10px 12px; min-height:52px;
+  border:0;
+  background:var(--himmel);
+  color:#fff;
+  font-size:15.5px; line-height:1;
+  box-shadow:0 10px 26px -8px rgba(22,103,160,.7), 0 0 0 4px rgba(255,255,255,.75);
 }
-.krisenknopf:hover, .krisenknopf:active, .krisenknopf:focus-visible{
-  opacity:1; background:#fff; border-color:var(--koralle);
+.krisenknopf:hover{ background:#125C90; }
+.krisenknopf:focus-visible{ outline:3px solid var(--tinte); outline-offset:4px; }
+.kk-kreis{
+  position:relative; width:30px; height:30px; border-radius:50%;
+  background:rgba(255,255,255,.22);
 }
-.krisenknopf:focus-visible{ outline-color:var(--koralle); }
+.kk-kreis::after{
+  content:""; position:absolute; inset:7px; border-radius:50%;
+  background:#fff;
+  animation:kkAtem 10s ease-in-out infinite;
+}
+@keyframes kkAtem{ 0%,100%{ transform:scale(.7); } 40%{ transform:scale(1.25); } }
 
 /* ---------- Krisenfenster ----------
    Hell und ruhig, wie ein Morgen. Die Koralle steckt nur in der Kopfzeile. */
@@ -836,7 +841,7 @@ details.mehr summary:hover{ color:var(--tinte); }
   .stattdessen.frisch blockquote, .stattdessen.frisch .art{ animation:none; }
   .mz-fuell{ transition:none; }
   .wofuer.zieht::before{ display:none; }
-  .kr-kreis{ animation:none; }
+  .kr-kreis, .kk-kreis::after{ animation:none; }
   .kr-ton[aria-pressed="true"] .ton-welle i{ animation:none; height:8px; }
   .tagfenster, .tf-inhalt{ animation:none; }
   #himmel{ transition:none; }

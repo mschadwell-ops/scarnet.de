@@ -119,8 +119,12 @@ Punkte auf einer Linie.
 
 **Reihenfolge** (seit Fassung 29): Als Nächstes, Nächste große Marke, Gespart,
 Kennzahlen, dann Freigeschaltet und **Verlangen überstanden** (früher
-„Standhaft“; zählt, wie oft man über „Schwach?“ eine Welle ausgesessen hat,
-und erklärt das jetzt in einem Satz), zuletzt Für zwischendurch.
+„Standhaft“; zählt, wie oft man über den Krisenknopf eine Welle ausgesessen
+hat, und erklärt das jetzt in einem Satz), zuletzt Für zwischendurch.
+
+**Krisenknopf** (seit Fassung 30): heißt „Schmacht?“ statt „Schwach?“, ist
+gut sichtbar und himmelblau, mit einem atmenden Kreis. Hintergrund in
+CLAUDE.md, Abschnitt 5.
 
 ## Wo die Daten liegen
 

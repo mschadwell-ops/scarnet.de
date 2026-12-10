@@ -77,15 +77,17 @@ Auf dem Mac konvertiert `sips` (auch nach WebP), auf dem Windows-PC geht es nur
   braucht die Menüleiste 417 px bei 288 px Platz auf einem 375-px-Display, und
   „Datenschutz" fällt aus dem Bild. Nicht zurückbauen.
 
-## 5. Der Rauchfrei-Bereich ist absichtlich zurückhaltend
+## 5. Der Krisenknopf „Schmacht?“
 
-Das ist kein Mangel an Gestaltung, sondern der Zweck. Der **Krisenknopf** ist
-klein, rund, halb durchsichtig und in der Ecke: ein dauerhaft sichtbarer Knopf
-mit Rauch-Bezug ist selbst ein Hinweisreiz, und genau die will man beim
-Aufhören loswerden. Nicht auffälliger machen.
+Bis Fassung 29 hieß er „Schwach?“ und war klein, halb durchsichtig und in der
+Ecke versteckt — ein ständig sichtbarer Knopf mit Rauch-Bezug ist selbst ein
+Hinweisreiz. Am 10.12.2026 wollte Maik ihn **deutlich sichtbarer** und mit
+seinem Wort: **„Schmacht?“** (Ruhrpott für das Verlangen). Himmelblau, voll
+deckend, mit einem ruhig atmenden Kreis. Bewusst trotzdem: kein
+Zigaretten-Symbol, kein Rauch im Bild.
 
 Er liegt `fixed` mit `z-index:20` und überlappt beim Vorbeiscrollen
-Bedienelemente. Die 88 px `padding-bottom` am `.wrap` sorgen dafür, dass am
+Bedienelemente. Die 110 px `padding-bottom` am `.wrap` sorgen dafür, dass am
 Scroll-Ende nichts verdeckt bleibt. **Geprüft, kein Fehler, nicht melden.**
 
 **Keine Anmeldung** seit Fassung 27 (10.12.2026), auf Wunsch entfernt — nicht
