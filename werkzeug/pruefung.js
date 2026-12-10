@@ -262,7 +262,7 @@ function pruefung(){
 
   stand(0, 6);
   pruef(!sicht("blockFrei"),      "Tag 0 — Freigeschaltet ist weg");
-  pruef(!sicht("blockStand"),     "ohne Welle — Standhaft ist weg");
+  pruef(!sicht("blockStand"),     "ohne Welle — „Verlangen überstanden“ ist weg");
   pruef(!sicht("titelGeschafft"), "ohne Inhalt — Bereich „Geschafft“ ist weg");
 
   stand(3, 6);

@@ -717,7 +717,7 @@ function gruppenTitel(){
   $("titelGeschafft").hidden = (!stand || stand.hidden) && (!frei || frei.hidden);
 }
 
-/* ---------- Standhaft-Trophäen ---------- */
+/* ---------- Verlangen überstanden (früher „Standhaft“) ---------- */
 function wellenZeichnen(){
   // „7 Tage Ruhe“ gilt, sobald eine Woche seit dem letzten Knopfdruck vergangen
   // ist. Einmal erreicht, bleibt es stehen — eine Trophäe, die wieder
@@ -749,7 +749,7 @@ function wellenZeichnen(){
   }).join("");
 
   const anzahl = profil.wellen || 0;
-  $("wellenZahl").textContent = anzahl === 1 ? "1 Welle" : zahl(anzahl) + " Wellen";
+  $("wellenZahl").textContent = anzahl === 1 ? "einmal" : zahl(anzahl) + "-mal";
 
   const t = naechste === -1 ? null : WELLEN[naechste];
   $("wellenText").textContent = anzahl === 0

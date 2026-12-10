@@ -117,6 +117,11 @@ und Vorschlag. Neu ist die Karte **Nächste große Marke**: ein Balken von der
 zuletzt erreichten zur nächsten Marke aus `TROPHAEEN` und alle Marken als
 Punkte auf einer Linie.
 
+**Reihenfolge** (seit Fassung 29): Als Nächstes, Nächste große Marke, Gespart,
+Kennzahlen, dann Freigeschaltet und **Verlangen überstanden** (früher
+„Standhaft“; zählt, wie oft man über „Schwach?“ eine Welle ausgesessen hat,
+und erklärt das jetzt in einem Satz), zuletzt Für zwischendurch.
+
 ## Wo die Daten liegen
 
 Ausschließlich im `localStorage` des jeweiligen Browsers. Nichts wird

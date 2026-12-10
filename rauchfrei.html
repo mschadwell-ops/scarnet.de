@@ -14,7 +14,7 @@
 <!-- Die Schrift steckt im CSS und würde sonst erst spät entdeckt. -->
 <link rel="preload" as="font" type="font/woff2" href="schriften/manrope.woff2" crossorigin>
 
-<link rel="stylesheet" href="css/rauchfrei.css?v=28">
+<link rel="stylesheet" href="css/rauchfrei.css?v=29">
 </head>
 
 <body>
@@ -113,6 +113,11 @@
          Symbol und Titel, eine Akzentfarbe. Keine freistehenden
          Zwischenüberschriften mehr und keine Sonderfarben je Karte — die
          Abstände zwischen den Feldern sind überall gleich. -->
+    <!-- Reihenfolge (Fassung 29): erst nach vorn — was als Nächstes kommt,
+         die nächste große Marke —, dann die Bilanz in Geld und Zahlen, dann
+         der Rückblick auf Geschafftes, zuletzt der Impuls für zwischendurch.
+         Auf dem Handy läuft das von oben nach unten, auf dem PC links die
+         ersten beiden Teile, rechts die letzten beiden. -->
     <div class="spalten">
       <div class="spalte">
 
@@ -122,6 +127,20 @@
             <h2>Das kommt als Nächstes</h2>
           </div>
           <blockquote class="nx-belohnung" id="cdText"></blockquote>
+        </section>
+
+        <!-- Neu in Fassung 28: der Weg zur nächsten großen Marke (1 Woche,
+             1 Monat, 100 Tage …) als Balken. Die Marken stehen in TROPHAEEN. -->
+        <section class="blatt marke" id="blockMarke">
+          <div class="kopfzeile">
+            <span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 3.5L16 11H5"/></svg></span>
+            <h2>Nächste große Marke</h2>
+            <span class="pille" id="gmName"></span>
+          </div>
+          <div class="gm-rest" id="gmRest"></div>
+          <div class="gm-balken" aria-hidden="true"><i id="gmBalken"></i></div>
+          <ol class="gm-pfad" id="gmPfad" aria-hidden="true"></ol>
+          <p class="gm-text" id="gmText"></p>
         </section>
 
         <!-- Das Geld steht allein, damit die Antwort auf „Was kriege ich
@@ -158,6 +177,39 @@
           </div>
         </section>
 
+
+      </div>
+      <div class="spalte">
+
+
+        <!-- Rückblick. Verschwindet ganz, solange es noch nichts Geschafftes gibt.
+             Die Kennung ist historisch: früher war es eine Überschrift. -->
+        <div class="geschafft" id="titelGeschafft">
+
+          <section class="blatt block" id="blockFrei">
+            <div class="kopfzeile">
+              <span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span>
+              <h2>Freigeschaltet</h2>
+              <span class="pille" id="anzahlFrei"></span>
+            </div>
+            <ul class="meilen" id="tage"></ul>
+            <button type="button" class="mehr-tage" id="bMehrTage" hidden></button>
+          </section>
+
+          <section class="blatt block" id="blockStand">
+            <div class="kopfzeile">
+              <span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+              <h2>Verlangen überstanden</h2>
+              <span class="pille" id="wellenZahl"></span>
+            </div>
+            <p class="karten-hinweis">Zählt jedes Mal, wenn dich das Verlangen gepackt hat,
+              du unten rechts auf „Schwach?“ gedrückt und die Welle ausgesessen hast.</p>
+            <ul class="trophaeen wellen" id="wellen"></ul>
+            <p class="tr-text" id="wellenText"></p>
+          </section>
+
+        </div>
+
         <!-- Spruch und Vorschlag in einer Karte statt zweier verschieden
              gestalteter Felder. -->
         <section class="blatt zwischendurch">
@@ -176,48 +228,6 @@
           </figure>
         </section>
 
-      </div>
-      <div class="spalte">
-
-        <!-- Neu in Fassung 28: der Weg zur nächsten großen Marke (1 Woche,
-             1 Monat, 100 Tage …) als Balken. Die Marken stehen in TROPHAEEN. -->
-        <section class="blatt marke" id="blockMarke">
-          <div class="kopfzeile">
-            <span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 3.5L16 11H5"/></svg></span>
-            <h2>Nächste große Marke</h2>
-            <span class="pille" id="gmName"></span>
-          </div>
-          <div class="gm-rest" id="gmRest"></div>
-          <div class="gm-balken" aria-hidden="true"><i id="gmBalken"></i></div>
-          <ol class="gm-pfad" id="gmPfad" aria-hidden="true"></ol>
-          <p class="gm-text" id="gmText"></p>
-        </section>
-
-        <!-- Verschwindet ganz, solange es noch nichts Geschafftes gibt.
-             Die Kennung ist historisch: früher war es eine Überschrift. -->
-        <div class="geschafft" id="titelGeschafft">
-
-          <section class="blatt block" id="blockStand">
-            <div class="kopfzeile">
-              <span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-              <h2>Standhaft</h2>
-              <span class="pille" id="wellenZahl"></span>
-            </div>
-            <ul class="trophaeen wellen" id="wellen"></ul>
-            <p class="tr-text" id="wellenText"></p>
-          </section>
-
-          <section class="blatt block" id="blockFrei">
-            <div class="kopfzeile">
-              <span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span>
-              <h2>Freigeschaltet</h2>
-              <span class="pille" id="anzahlFrei"></span>
-            </div>
-            <ul class="meilen" id="tage"></ul>
-            <button type="button" class="mehr-tage" id="bMehrTage" hidden></button>
-          </section>
-
-        </div>
       </div>
     </div>
 
@@ -366,10 +376,10 @@
 
      Zum Prüfen ohne Server setzt werkzeug/LIESMICH.md alles zu einer Datei
      zusammen. -->
-<script src="js/basis.js?v=28"></script>
-<script src="js/inhalte.js?v=28"></script>
-<script src="js/himmel.js?v=28"></script>
-<script src="js/rauchfrei.js?v=28"></script>
+<script src="js/basis.js?v=29"></script>
+<script src="js/inhalte.js?v=29"></script>
+<script src="js/himmel.js?v=29"></script>
+<script src="js/rauchfrei.js?v=29"></script>
 
 <!-- Zwei Dinge können schiefgehen, und beide sehen für den Nutzer gleich aus:
      eine der Dateien lädt nicht, oder sie lädt in einer anderen Fassung als
@@ -379,7 +389,7 @@
      der zeitlichen Totzone eine Ausnahme wirft. -->
 <script>
 (function(){
-  var ERWARTET = 28, grund = "";
+  var ERWARTET = 29, grund = "";
   try {
     if (typeof $ !== "function" || typeof SPRUECHE === "undefined"
         || typeof zeichnen !== "function")

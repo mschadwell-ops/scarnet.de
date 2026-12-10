@@ -582,7 +582,9 @@ label.feld .feldhilfe{ margin:7px 0 0; }
 .geschafft{ display:flex; flex-direction:column; gap:16px; }
 @media (min-width:900px){ .geschafft{ gap:20px; } }
 
-/* Standhaft: Medaillen in einem Raster, das sich selbst aufteilt. */
+/* Verlangen überstanden (früher „Standhaft“): erklärt sich in einem Satz,
+   weil die Zahl nur über den Krisenknopf entsteht. Medaillen im Raster. */
+.karten-hinweis{ margin:-4px 0 16px; font-size:14.5px; line-height:1.5; color:var(--tinte-2); }
 .trophaeen{
   list-style:none; margin:0; padding:4px 0 0;
   display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr));
