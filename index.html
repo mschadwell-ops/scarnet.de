@@ -116,6 +116,21 @@ html, body{
 
 }
 
+/* ---------- Mauszeiger ----------
+   Ein Wuerstchen fuer den Hund, ueber Anklickbarem eines mit Senf. Steht nur
+   hier und nicht in einer gemeinsamen Datei, weil es nur auf der Startseite
+   gelten soll. Der Klickpunkt 4 4 ist die linke obere Spitze. Die erste Zeile
+   ist fuer Browser ohne image-set; groesser als 48 px nicht, sonst zeigen
+   Browser am Fensterrand wieder den normalen Pfeil. */
+html, body{
+    cursor:url("hund/wurst.png") 4 4, auto;
+    cursor:image-set(url("hund/wurst.png") 1x, url("hund/wurst-2x.png") 2x) 4 4, auto;
+}
+a, button{
+    cursor:url("hund/wurst-senf.png") 4 4, pointer;
+    cursor:image-set(url("hund/wurst-senf.png") 1x, url("hund/wurst-senf-2x.png") 2x) 4 4, pointer;
+}
+
 /* ---------- Hund ---------- */
 .hund-an .hero{ background-image:none; }
 .hund-bild{
@@ -146,7 +161,6 @@ html, body{
     letter-spacing:.12em;
     text-transform:uppercase;
     white-space:nowrap;
-    cursor:pointer;
 }
 .hund-knoepfe button:hover{ color:#fff; background:rgba(40,60,90,.7); }
 .hund-knoepfe button:focus-visible{ outline:2px solid #fff; outline-offset:2px; }

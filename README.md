@@ -233,3 +233,6 @@ Schriftzug als Maske.
   `FASSUNG` hat es nichts zu tun, das gilt nur für den Rauchfrei-Bereich.
 - Ton: „DogBARKING.wav“ von ahill86, freesound.org/people/ahill86/sounds/207124,
   CC0, bezogen über den Datensatz ESC-50.
+- Der Mauszeiger ist ein Würstchen (`hund/wurst*.png`, selbst gezeichnet), über
+  Links und Knöpfen mit Senf. Nur auf der Startseite, deshalb im CSS von
+  `index.html`.
