@@ -217,3 +217,19 @@ beim Bildwechsel also mit anpassen, falls sich der Name ändert.
 - Im Menü steht „Feuerwehr“ als dritter Reiter auf allen Seiten (Start,
   Rauchfrei, Feuerwehr). Nachgemessen bei 375 px: die Leiste braucht 269 px
   und passt ohne seitliches Scrollen; erst unter ca. 360 px scrollt sie.
+
+## Der Hund auf der Startseite
+
+`js/hund.js` lässt den Hund aus dem Hintergrund nach vorn laufen, schauen und
+bellen. Reines WebGL2, keine Bibliothek. Er ist aus `Welcome-mobile.jpg`
+ausgeschnitten; die Teile liegen in `hund/`: Körper, Kopf und Kiefer, dazu der
+Raum ohne Hund und Schriftzug (`raum-quer.jpg`, `raum-hoch.jpg`) und der
+Schriftzug als Maske.
+
+- Ohne WebGL2, ohne JavaScript oder bei „Bewegung reduzieren“ steht dort das
+  Foto wie bisher. `Welcome.jpg` und `Welcome-mobile.jpg` werden dafür und für
+  die Link-Vorschau weiter gebraucht.
+- Bei Änderungen an `hund.js` das `?v=` in `index.html` hochzählen. Mit
+  `FASSUNG` hat es nichts zu tun, das gilt nur für den Rauchfrei-Bereich.
+- Ton: „DogBARKING.wav“ von ahill86, freesound.org/people/ahill86/sounds/207124,
+  CC0, bezogen über den Datensatz ESC-50.
