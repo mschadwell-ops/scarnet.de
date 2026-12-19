@@ -1,8 +1,9 @@
 # scarnet.de
 
-Private Startseite, ausgeliefert von GitHub Pages aus `mschadwell-ops/scarnet.de`,
-Branch `main`. **Kein Build, kein Generator** — was hier liegt, ist die Seite.
-Push auf `main`, Pages baut in unter einer Minute.
+Private Startseite aus `mschadwell-ops/scarnet.de`, Branch `main`, ausgeliefert
+vom Webspace bei united-domains. **Kein Build, kein Generator** — was hier liegt,
+ist die Seite. Push auf `main`, die Action lädt sie per SFTP hoch (unter einer
+Minute). GitHub Pages ist seit 19.12.2026 abgeschaltet.
 
 Die technische Aufteilung steht im [README](README.md). Hier stehen nur die
 Regeln, die man dem Quelltext nicht ansieht und deren Verletzung teuer ist.
@@ -35,8 +36,8 @@ Wer die Schrift wechselt, muss den Absatz „Keine Einbindung Dritter" in
 - jedem `?v=` in `rauchfrei.html` (fünf Stück: CSS und vier Skripte)
 - der Konstante `ERWARTET` im Wächter-Skript am Ende von `rauchfrei.html`
 
-**Bei jeder Änderung an CSS oder JS hochzählen.** GitHub Pages liefert jede
-Datei mit `max-age=600` aus; ohne Hochzählen trifft neues Markup auf altes
+**Bei jeder Änderung an CSS oder JS hochzählen.** Die `.htaccess` liefert jede
+Datei mit `max-age=600` aus (wie früher GitHub Pages); ohne Hochzählen trifft neues Markup auf altes
 Skript. Der Wächter fängt das ab und ersetzt die Seite durch eine Meldung —
 lädt der Rauchfrei-Bereich ohne Meldung, stimmen die Zahlen.
 
