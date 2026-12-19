@@ -1,7 +1,7 @@
 # scarnet.de
 
-Statische Startseite für [scarnet.de](https://scarnet.de), ausgeliefert über GitHub Pages
-vom Branch `main`. Kein Build, kein Generator — was hier liegt, ist die Seite.
+Statische Startseite für [scarnet.de](https://scarnet.de), ausgeliefert vom Webspace
+bei united-domains, Quelle ist der Branch `main`. Kein Build, kein Generator — was hier liegt, ist die Seite.
 
 ## Dateien
 
@@ -14,7 +14,7 @@ vom Branch `main`. Kein Build, kein Generator — was hier liegt, ist die Seite.
 | `datenschutz.html` | Datenschutzerklärung |
 | `Welcome.jpg` | Hero-Bild quer (1672 × 941), ab Viewport ≥ 769 px |
 | `Welcome-mobile.jpg` | Hero-Bild hoch (941 × 1672), bis Viewport ≤ 768 px |
-| `CNAME` | bindet die Domain `scarnet.de` an GitHub Pages |
+| `.htaccess` | Apache: Umleitung www/http auf https://scarnet.de, Zwischenspeicher 10 Minuten |
 | `robots.txt` | hält den persönlichen Bereich aus Suchmaschinen |
 | `feuerwehr/` | Landingpage „Wasser marsch!“ mit Lösch-Animation — **gebaute Ausgabe**, nicht von Hand bearbeiten (siehe unten) |
 
@@ -26,8 +26,8 @@ Die Quelle liegt auf dem Windows-PC unter
 bearbeiten, `npm.cmd run build`, den Inhalt von `dist/` nach `feuerwehr/`
 kopieren (vorher den alten Inhalt löschen, die Dateinamen tragen Prüfsummen).
 
-- Die Assets liegen in `feuerwehr/assets/`, **nicht** in `_astro/`: GitHub Pages
-  (Jekyll) veröffentlicht keine Ordner, die mit `_` beginnen.
+- Die Assets liegen in `feuerwehr/assets/`, **nicht** in `_astro/`: Das stammt aus der Zeit
+  mit GitHub Pages (Jekyll), das keine Ordner mit `_` am Anfang veröffentlicht.
 - Alles kommt von scarnet.de — Schriften (Archivo, Big Shoulders Display) und
   Skripte sind mitgebaut, Lizenztexte in `feuerwehr/LIZENZEN/`.
 - Impressum und Datenschutz verlinkt die Seite auf die zentralen Dateien im
@@ -199,16 +199,14 @@ Die Ausgabe muss leer bleiben.
 
 ## Ändern
 
-Datei bearbeiten, committen, auf `main` pushen — GitHub Pages baut von selbst neu.
-Die Umstellung dauert meist unter einer Minute.
-
-Zusätzlich lädt die Action `.github/workflows/webspace.yml` bei jedem Push auf
-`main` alles per SFTP in den Ordner `scarnet.de/` auf dem Webspace bei
-united-domains (Webspace S). Nicht hochgeladen werden `.git/`, `.github/`,
-`werkzeug/`, `README.md`, `CLAUDE.md`, `CNAME`, `.gitignore` und `_pruef*.html`.
-Dateien, die im Repo gelöscht werden, verschwinden auch dort. Das Passwort
-liegt als Secret `SFTP_PASSWORD` im Repo. Solange die Domain noch auf GitHub
-Pages zeigt, laufen beide Wege parallel.
+Datei bearbeiten, committen, auf `main` pushen. Die Action
+`.github/workflows/webspace.yml` lädt dann alles per SFTP in den Ordner
+`scarnet.de/` auf dem Webspace bei united-domains (Webspace S), meist in unter
+einer Minute. Nicht hochgeladen werden `.git/`, `.github/`, `werkzeug/`,
+`README.md`, `CLAUDE.md`, `.gitignore` und `_pruef*.html`. Dateien, die im Repo
+gelöscht werden, verschwinden auch dort. Das Passwort liegt als Secret
+`SFTP_PASSWORD` im Repo. GitHub Pages ist seit dem 19.12.2026 nicht mehr im
+Einsatz; das Repo bleibt Versionsverwaltung und Backup.
 
 ## Bilder austauschen
 
