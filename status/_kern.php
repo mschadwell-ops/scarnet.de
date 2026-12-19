@@ -24,7 +24,7 @@ date_default_timezone_set('Europe/Berlin');
  * zwischen Hochladen und Einrichten. */
 const EINRICHTCODE_SHA256 = 'c20a12395dae2c21c87d79059d947142b165c8cfbf5489360722d9ed5d9b7d5e';
 
-const SCHEMA_STAND   = 1;
+const SCHEMA_STAND   = 2;      // 2: Besucherzähler (19.12.2026)
 const STILL_NACH_S   = 300;      // so lange ohne Meldung gilt das Homelab als stumm
 const HALTEN_TAGE    = 35;       // Messpunkte älter als das werden gelöscht
 const SITZUNG_TAGE   = 7;        // so lange bleibt man angemeldet
@@ -141,7 +141,30 @@ function schemaAnlegen(PDO $pdo): void
         zeit INT UNSIGNED NOT NULL,
         KEY zeit (zeit)
     ) $opt");
+    /* Besucherzähler: nur Tageszahlen je Seite. Die Kennungen (Prüfsumme
+     * aus IP und Browser mit einem täglich neuen Zufallsschlüssel) gelten
+     * nur für den laufenden Tag und werden beim Tageswechsel gelöscht. */
+    $pdo->exec("CREATE TABLE IF NOT EXISTS besuche (
+        tag      DATE         NOT NULL,
+        seite    VARCHAR(20)  NOT NULL,
+        aufrufe  INT UNSIGNED NOT NULL DEFAULT 0,
+        besucher INT UNSIGNED NOT NULL DEFAULT 0,
+        PRIMARY KEY (tag, seite)
+    ) $opt");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS besuch_kennungen (
+        seite   VARCHAR(20) NOT NULL,
+        kennung BINARY(16)  NOT NULL,
+        PRIMARY KEY (seite, kennung)
+    ) $opt");
     wertSetzen('schema', (string)SCHEMA_STAND, $pdo);
+}
+
+/** Legt fehlende Tabellen nach, wenn der Code neuer ist als die Datenbank. */
+function schemaPruefen(): void
+{
+    if ((int)(wert('schema') ?? 0) < SCHEMA_STAND) {
+        schemaAnlegen(db());
+    }
 }
 
 function wert(string $name, ?PDO $pdo = null): ?string

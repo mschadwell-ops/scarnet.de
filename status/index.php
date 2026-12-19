@@ -46,6 +46,7 @@ seitenKopf('Status', '<meta http-equiv="refresh" content="60">');
 <main class="wrap">
   <h1>Status</h1>
   <p class="lede">Was im Homelab läuft — gemeldet von Uptime Kuma, jede Minute.</p>
+  <nav class="unterreiter" aria-label="Bereich"><a href="./" aria-current="page">Dienste</a><a href="besucher.php">Besucher</a></nav>
 
   <?php if ($letzte === 0): ?>
     <div class="lage stumm"><span class="puls" aria-hidden="true"></span><div>

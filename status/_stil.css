@@ -174,3 +174,34 @@ legend{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:va
 @media (max-width:620px){
   .dienst .werte{ margin-left:0; width:100%; }
 }
+
+/* ---------- Unterreiter Dienste / Besucher ---------- */
+.unterreiter{ display:flex; gap:4px; margin:-8px 0 8px; }
+.unterreiter a{
+  padding:7px 14px; border-radius:999px; font-size:13px; font-weight:600;
+  color:var(--muted); text-decoration:none; border:1px solid var(--line);
+}
+.unterreiter a:hover{ color:var(--text); background:rgba(255,255,255,.06); }
+.unterreiter a[aria-current="page"]{ color:#04121F; background:var(--air); border-color:var(--air); }
+
+/* ---------- Besucher ---------- */
+.f-start{ background:var(--air); }
+.f-rauchfrei{ background:var(--brass); }
+.f-feuerwehr{ background:#FF7A6E; }
+.farbe{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:8px; vertical-align:1px; }
+.tabelle-rollen{ overflow-x:auto; }
+table.zahlen td.zahl b{ display:block; font-size:17px; font-weight:600; }
+table.zahlen .aufrufe{ display:block; font-size:11.5px; color:var(--faint); }
+.verlauf{ display:grid; grid-template-columns:repeat(30,1fr); gap:3px; height:140px; align-items:end;
+  padding:8px; background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:10px; }
+.verlauf .tag{ height:100%; display:flex; flex-direction:column; justify-content:flex-end; gap:1px;
+  background:rgba(255,255,255,.03); border-radius:2px; overflow:hidden; }
+.verlauf .tag i{ display:block; min-height:2px; }
+.legende{ display:flex; gap:18px; font-size:12.5px; color:var(--muted); margin:10px 0 0; flex-wrap:wrap; }
+table.zahlen td.seite{ white-space:nowrap; }
+@media (max-width:520px){
+  table.zahlen th, table.zahlen td{ padding:8px 4px; }
+  table.zahlen th{ font-size:10px; letter-spacing:.08em; }
+  table.zahlen .lang{ display:none; }
+  table.zahlen td.zahl b{ font-size:15px; }
+}

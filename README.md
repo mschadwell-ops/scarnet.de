@@ -22,6 +22,11 @@ bei united-domains, Quelle ist der Branch `main`. Kein Build, kein Generator —
 
 ## Unterseite /feuerwehr
 
+**Besucherzähler:** Vor `</body>` steht in `feuerwehr/index.html` von Hand
+`<img src="/status/zaehlen.php?s=feuerwehr" alt="" width="1" height="1" hidden>`.
+Beim nächsten Astro-Bau geht das verloren — die Zeile gehört in die Quelle
+(Layout, vor `</body>`), ebenso der Menüpunkt `<a href="/status/">Status</a>`.
+
 `feuerwehr/` ist die Ausgabe eines Astro-Projekts (Astro, Tailwind, GSAP, Lenis).
 Die Quelle liegt auf dem Windows-PC unter
 `C:\Users\Admin\Documents\Websites\scarnet-feuerwehr`. Ändern heißt: dort
@@ -238,6 +243,7 @@ Verfügbarkeit werden übertragen, keine Adressen.
 | `status/index.php` | Übersicht: Gesamtlage, 24-Stunden-Leiste je Dienst, Störungen (14 Tage) |
 | `status/anmelden.php`, `abmelden.php` | Login; 10 Fehlversuche in 15 Minuten sperren die Anmeldung |
 | `status/melden.php` | nimmt die Meldung an, Kopfzeile `X-Status-Token` |
+| `status/besucher.php`, `zaehlen.php` | Besucherzähler: unsichtbares Bild auf Start, Rauchfrei, Feuerwehr; Tageszahlen ohne Cookies und ohne gespeicherte IP (Tages-Prüfsumme mit täglich neuem Schlüssel) |
 | `status/einrichten.php` | einmalig: Datenbank, Login, Meldeschlüssel; danach gesperrt |
 | `status/_kern.php`, `_stil.css` | gemeinsamer Code und Stil, per `.htaccess` nicht abrufbar |
 | `homelab/status-melden.py` | liest `/metrics` von Uptime Kuma, schickt JSON; `--probe` zeigt nur an |
