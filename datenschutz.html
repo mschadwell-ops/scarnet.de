@@ -174,7 +174,9 @@
       Diese Seite setzt keine Cookies (Ausnahme: der Anmeldebereich
       <em>Status</em>, nur nach einer Anmeldung), lädt keine Schriften, Karten, Videos
       oder Symbole von fremden Servern nach, verwendet keine Analysewerkzeuge
-      und verfolgt niemanden über Seiten hinweg.
+      von Dritten und verfolgt niemanden über Seiten hinweg. Gezählt wird nur,
+      wie viele Besucher eine Seite pro Tag hat — ohne Cookies und ohne
+      gespeicherte IP-Adresse (siehe <a href="#besucherzaehlung">Besucherzählung</a>).
     </p>
     <p>
       Die Eintragungen im Bereich <em>Rauchfrei</em> — Startzeitpunkt,
@@ -237,7 +239,7 @@
     auch sie liegen auf diesem Server. Die bewegte Himmelsgrafik im Bereich
     <em>Rauchfrei</em> wird im Browser berechnet und lädt ebenfalls nichts
     nach. Es gibt keine
-    Analysewerkzeuge, keine Werbenetzwerke, keine Schaltflächen sozialer
+    Analysewerkzeuge von Dritten, keine Werbenetzwerke, keine Schaltflächen sozialer
     Netzwerke und kein Content Delivery Network.
   </p>
 
@@ -276,6 +278,32 @@
     erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG) und erfolgt daher ohne gesonderte
     Einwilligung. Ein Cookie-Banner gibt es nicht, weil es nichts einzuwilligen
     gibt.
+  </p>
+
+  <h2 id="besucherzaehlung">Besucherzählung</h2>
+  <p>
+    Auf der Startseite, im Bereich <em>Rauchfrei</em> und auf der Unterseite
+    <em>/feuerwehr</em> zählt die Seite selbst, wie viele Besucher und Aufrufe
+    es pro Tag gibt. Dafür lädt der Browser ein unsichtbares Bild von diesem
+    Server. Es werden keine Cookies gesetzt, nichts im Browser gespeichert und
+    keine Dienste Dritter eingebunden.
+  </p>
+  <p>
+    Damit mehrfaches Neuladen nicht mehrfach zählt, bildet der Server aus
+    IP-Adresse, Browserkennung, aufgerufener Seite und einem zufälligen
+    Schlüssel, der jeden Tag neu erzeugt wird, eine Prüfsumme. Die IP-Adresse
+    selbst wird dabei nicht gespeichert. Prüfsummen und Schlüssel werden beim
+    Tageswechsel gelöscht; ab dann lässt sich kein Besuch mehr einer Person
+    zuordnen. Dauerhaft bleiben nur die Tageszahlen je Seite (Anzahl der
+    Besucher und der Aufrufe), höchstens zwei Jahre lang.
+  </p>
+  <p>
+    Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO — das berechtigte
+    Interesse, zu erfahren, ob und wie oft die Seiten genutzt werden. Da
+    nichts auf dem Gerät gespeichert oder ausgelesen wird, ist keine
+    Einwilligung nach § 25 TDDDG nötig. Wer nicht gezählt werden möchte, kann
+    das Nachladen von Bildern im Browser abschalten oder diese Adresse
+    sperren: <code>/status/zaehlen.php</code>.
   </p>
 
   <h2>Anmeldebereich „Status“</h2>
