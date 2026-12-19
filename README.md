@@ -101,8 +101,12 @@ damit bei einer falschen Wahl nichts verloren ist. Unter „Einstellungen und
 Daten“ löscht **Alles löschen** den ganzen Speicher und startet neu.
 
 **Gestaltung „Morgenhimmel“.** Hell statt des früheren dunklen Grüns. Oben
-liegt ein 3D-Himmel (`js/himmel.js`): Wolken aus weichen Kugeln, aufsteigende
-Luftblasen, eine Sonne. Reines WebGL, keine Bibliothek, nichts von außen. Zwei
+liegt ein 3D-Himmel (`js/himmel.js`): volumetrische Wolken per Raymarching
+durch Rauschen, Himmelsverlauf mit Horizontdunst und eine Sonne, deren Licht
+durch die Wolken streut (seit Fassung 32; vorher Kugelwolken, zu comichaft).
+Gerechnet wird mit begrenztem Pixelbudget und höchstens 30 Bildern je
+Sekunde, auf dem Handy mit weniger Schritten; wird es zäh, sinkt das Budget
+von selbst. Reines WebGL, keine Bibliothek, nichts von außen. Zwei
 Werte kommen aus der Anwendung über `window.HIMMEL`:
 
 - `dunst` — der Rauch des ersten Tages. Der Himmel ist zu Beginn grau
