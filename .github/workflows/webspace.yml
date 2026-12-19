@@ -1,0 +1,80 @@
+# Lädt die Seite bei jedem Push auf main per SFTP auf den Webspace bei
+# united-domains (Webspace S). GitHub Pages bleibt bis zur DNS-Umstellung
+# parallel bestehen; das Repo bleibt danach Versionsverwaltung und Backup.
+#
+# Benötigte Repository-Secrets (Settings > Secrets and variables > Actions):
+#   SFTP_PASSWORD     Passwort des SFTP-Benutzers (Pflicht)
+#   SFTP_KNOWN_HOSTS  optional: Zeile(n) aus ~/.ssh/known_hosts für den Server.
+#                     Fehlt es, wird der Host-Schlüssel beim Lauf per
+#                     ssh-keyscan geholt (weniger streng, aber funktionsfähig).
+
+name: Webspace-Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: webspace-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SFTP_HOST: access-5022161292.ud-webspace.de
+  SFTP_USER: a692562
+  SFTP_PORT: "22"
+  # Ordner auf dem Webspace, mit dem die Domain verknüpft wird.
+  SFTP_DIR: scarnet.de
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: lftp installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Host-Schlüssel hinterlegen
+        env:
+          KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$SFTP_PORT" "$SFTP_HOST" > ~/.ssh/known_hosts
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Hochladen
+        env:
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+        run: |
+          if [ -z "$LFTP_PASSWORD" ]; then
+            echo "::error::Secret SFTP_PASSWORD fehlt"; exit 1
+          fi
+          # Nur die Seite hochladen, nicht die Repo-Verwaltung.
+          # --delete entfernt auf dem Webspace nur Dateien im Ordner $SFTP_DIR,
+          # die es im Repo nicht mehr gibt (z. B. alte feuerwehr/assets).
+          lftp --env-password -p "$SFTP_PORT" "sftp://$SFTP_USER@$SFTP_HOST" <<LFTP
+          set sftp:auto-confirm no
+          set net:max-retries 3
+          set net:timeout 30
+          mkdir -p -f $SFTP_DIR
+          mirror --reverse --delete --verbose --parallel=4 \
+            --exclude-glob .git/ \
+            --exclude-glob .github/ \
+            --exclude-glob werkzeug/ \
+            --exclude-glob .gitignore \
+            --exclude-glob CLAUDE.md \
+            --exclude-glob README.md \
+            --exclude-glob CNAME \
+            --exclude-glob '_pruef*.html' \
+            ./ $SFTP_DIR/
+          bye
+          LFTP

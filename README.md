@@ -202,6 +202,14 @@ Die Ausgabe muss leer bleiben.
 Datei bearbeiten, committen, auf `main` pushen — GitHub Pages baut von selbst neu.
 Die Umstellung dauert meist unter einer Minute.
 
+Zusätzlich lädt die Action `.github/workflows/webspace.yml` bei jedem Push auf
+`main` alles per SFTP in den Ordner `scarnet.de/` auf dem Webspace bei
+united-domains (Webspace S). Nicht hochgeladen werden `.git/`, `.github/`,
+`werkzeug/`, `README.md`, `CLAUDE.md`, `CNAME`, `.gitignore` und `_pruef*.html`.
+Dateien, die im Repo gelöscht werden, verschwinden auch dort. Das Passwort
+liegt als Secret `SFTP_PASSWORD` im Repo. Solange die Domain noch auf GitHub
+Pages zeigt, laufen beide Wege parallel.
+
 ## Bilder austauschen
 
 Beide Hero-Bilder sind JPEG in Qualitätsstufe 90. Wer sie ersetzt, sollte
