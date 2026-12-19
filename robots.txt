@@ -4,4 +4,5 @@
 
 User-agent: *
 Disallow: /rauchfrei.html
+Disallow: /status/
 Allow: /

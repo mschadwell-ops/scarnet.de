@@ -1,0 +1,13 @@
+# Statusseite: PHP, hinter Anmeldung. Nichts zwischenspeichern, nichts indexieren.
+DirectoryIndex index.php
+Options -Indexes
+
+# Dateien mit _ am Anfang sind nur zum Einbinden (Kern, Stil).
+<FilesMatch "^_">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header set Cache-Control "no-store, max-age=0"
+  Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>

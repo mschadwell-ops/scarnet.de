@@ -1,0 +1,16 @@
+[Unit]
+Description=Homelab-Zustand an scarnet.de/status melden
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/bin/status-melden.py
+DynamicUser=yes
+# Die Datei enthält Schlüssel: gehört root, Gruppe status-melden darf lesen.
+SupplementaryGroups=status-melden
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+TimeoutStartSec=50

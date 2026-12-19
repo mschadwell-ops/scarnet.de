@@ -99,7 +99,15 @@ Der 3D-Himmel (`js/himmel.js`) ist reines WebGL ohne Bibliothek. Keine
 Three.js-Datei von einem CDN einbinden (Regel 1). Er ist verzichtbar: Fällt er
 aus, bleibt ein CSS-Verlauf, und der Wächter prüft ihn absichtlich nicht.
 
-## 6. Prüfen
+## 6. Statusseite /status — PHP und Datenbank
+
+Ausnahme von „kein Build, nur statisch“: `status/` ist PHP mit MySQL, hinter
+einem Login (Maiks Wunsch, 19.12.2026). Nichts davon ins Repo, was geheim ist:
+Datenbank-Passwort und Meldeschlüssel liegen nur in `geheim/status.php` auf dem
+Webspace. **`--exclude-glob geheim/` im Workflow nie entfernen**, sonst löscht
+der nächste Deploy die Zugangsdaten. Details im README.
+
+## 7. Prüfen
 
 Im Browser, nicht per Werkzeugkette:
 
@@ -121,7 +129,7 @@ Sprachfehler im zur Laufzeit erzeugten Text („seit 2 Tage" statt „Tagen") ka
 er nicht finden. Nach dem Ausliefern über den echten Weg gegenprüfen —
 Startseite, Reiter, Zähler ansehen — nicht nur per `curl`.
 
-## 7. Arbeitskopie
+## 8. Arbeitskopie
 
 Maßgeblich ist **`origin/main`**. Der Ordner
 `~/Library/CloudStorage/Dropbox/Claude/scarnet.de` ist ein veralteter
