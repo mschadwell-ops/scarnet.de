@@ -59,6 +59,8 @@ jobs:
             echo "::error::Secret SFTP_PASSWORD fehlt"; exit 1
           fi
           # Nur die Seite hochladen, nicht die Repo-Verwaltung.
+          # geheim/ gibt es im Repo nicht; der Ausschluss schützt die
+          # Zugangsdaten der Statusseite auf dem Webspace vor --delete.
           # --delete entfernt auf dem Webspace nur Dateien im Ordner $SFTP_DIR,
           # die es im Repo nicht mehr gibt (z. B. alte feuerwehr/assets).
           lftp --env-password -p "$SFTP_PORT" "sftp://$SFTP_USER@$SFTP_HOST" <<LFTP
@@ -70,6 +72,8 @@ jobs:
             --exclude-glob .git/ \
             --exclude-glob .github/ \
             --exclude-glob werkzeug/ \
+            --exclude-glob homelab/ \
+            --exclude-glob geheim/ \
             --exclude-glob .gitignore \
             --exclude-glob CLAUDE.md \
             --exclude-glob README.md \

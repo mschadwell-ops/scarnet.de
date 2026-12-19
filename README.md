@@ -16,6 +16,8 @@ bei united-domains, Quelle ist der Branch `main`. Kein Build, kein Generator —
 | `Welcome-mobile.jpg` | Hero-Bild hoch (941 × 1672), bis Viewport ≤ 768 px |
 | `.htaccess` | Apache: Umleitung www/http auf https://scarnet.de, Zwischenspeicher 10 Minuten |
 | `robots.txt` | hält den persönlichen Bereich aus Suchmaschinen |
+| `status/` | Reiter „Status“ — Homelab-Zustand hinter Anmeldung, **PHP + MySQL** (siehe unten) |
+| `homelab/` | Meldeskript für die Uptime-Kuma-VM, wird nicht hochgeladen |
 | `feuerwehr/` | Landingpage „Wasser marsch!“ mit Lösch-Animation — **gebaute Ausgabe**, nicht von Hand bearbeiten (siehe unten) |
 
 ## Unterseite /feuerwehr
@@ -223,3 +225,30 @@ beim Bildwechsel also mit anpassen, falls sich der Name ändert.
 - Im Menü steht „Feuerwehr“ als dritter Reiter auf allen Seiten (Start,
   Rauchfrei, Feuerwehr). Nachgemessen bei 375 px: die Leiste braucht 269 px
   und passt ohne seitliches Scrollen; erst unter ca. 360 px scrollt sie.
+
+## Unterseite /status
+
+Einziger Teil mit PHP und Datenbank. Uptime Kuma (VM 107) meldet jede Minute
+an `status/melden.php`; die Verbindung geht vom Homelab nach außen, zu Hause
+ist kein Port offen. Nur Name, Typ, Zustand, Antwortzeit, Zertifikatstage und
+Verfügbarkeit werden übertragen, keine Adressen.
+
+| Datei | Zweck |
+|---|---|
+| `status/index.php` | Übersicht: Gesamtlage, 24-Stunden-Leiste je Dienst, Störungen (14 Tage) |
+| `status/anmelden.php`, `abmelden.php` | Login; 10 Fehlversuche in 15 Minuten sperren die Anmeldung |
+| `status/melden.php` | nimmt die Meldung an, Kopfzeile `X-Status-Token` |
+| `status/einrichten.php` | einmalig: Datenbank, Login, Meldeschlüssel; danach gesperrt |
+| `status/_kern.php`, `_stil.css` | gemeinsamer Code und Stil, per `.htaccess` nicht abrufbar |
+| `homelab/status-melden.py` | liest `/metrics` von Uptime Kuma, schickt JSON; `--probe` zeigt nur an |
+
+**Zugangsdaten stehen nicht im Repo** (öffentlich), sondern in `geheim/status.php`
+auf dem Webspace — neben dem Ordner `scarnet.de/` oder, falls PHP dort nicht
+schreiben darf, in `scarnet.de/geheim/`. Der Workflow lässt `geheim/` beim
+`mirror --delete` aus. Datei löschen = Einrichtung zurücksetzen. Der
+Einrichtcode steht nur als SHA-256 in `_kern.php`.
+
+Messpunkte werden nach 35 Tagen gelöscht (nebenbei in `melden.php`, ohne Cronjob).
+
+Lokal prüfen: `php -S 127.0.0.1:8080` im Repo-Ordner plus eine MariaDB;
+`python3 -m http.server` reicht hier nicht.

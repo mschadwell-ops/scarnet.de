@@ -1,0 +1,157 @@
+/* Statusseite. Farben und Menü wie impressum.html und datenschutz.html,
+   damit der Bereich wie der Rest der Seite aussieht. */
+@font-face{
+  font-family:"Space Grotesk"; font-style:normal; font-weight:300 700;
+  font-display:swap;
+  src:url("/schriften/space-grotesk.woff2") format("woff2-variations");
+}
+:root{
+  --ground:#0A1411; --surface:#0F1E1A; --line:#1F3730;
+  --text:#E9F2EE; --muted:#8CA8A0; --faint:#5D7771;
+  --air:#62D6AE; --brass:#D9A94F; --rot:#F0776B; --grau:#3A4E49; --blau:#7FB7E8;
+  --sans:"Space Grotesk", ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono:ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+*{ box-sizing:border-box; }
+body{
+  margin:0; background:var(--ground); color:var(--text);
+  font-family:var(--sans); font-size:15.5px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- Menü (gleich wie auf den anderen Seiten) ---------- */
+.nav{
+  position:sticky; top:0; z-index:10; height:52px;
+  display:flex; align-items:center; gap:clamp(16px,4vw,40px);
+  padding:0 clamp(14px,4vw,30px);
+  background:rgba(0,0,0,.46);
+  backdrop-filter:blur(12px) saturate(140%);
+  -webkit-backdrop-filter:blur(12px) saturate(140%);
+  border-bottom:1px solid rgba(255,255,255,.09);
+}
+.mark{
+  flex:none; font-size:11px; font-weight:600; letter-spacing:.18em;
+  text-transform:uppercase; color:rgba(255,255,255,.38);
+  white-space:nowrap; -webkit-user-select:none; user-select:none;
+}
+.tabs{ display:flex; gap:4px; margin-left:auto; overflow-x:auto; scrollbar-width:none; }
+.tabs::-webkit-scrollbar{ display:none; }
+.tabs a{
+  flex:none; padding:7px 12px; border-radius:6px;
+  font-size:11px; font-weight:600; letter-spacing:.15em; text-transform:uppercase;
+  color:rgba(255,255,255,.62); text-decoration:none; white-space:nowrap;
+  transition:color .15s, background .15s;
+}
+.tabs a:hover{ color:#fff; background:rgba(255,255,255,.09); }
+.tabs a[aria-current="page"]{ color:#fff; background:rgba(255,255,255,.14); }
+.tabs a:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+@media (max-width:768px){ .tabs a{ padding:14px 12px; } }
+
+/* ---------- Rahmen ---------- */
+.wrap{ max-width:860px; margin:0 auto; padding:36px 20px 40px; }
+.wrap.schmal{ max-width:420px; padding-top:64px; }
+h1{ font-size:27px; font-weight:600; letter-spacing:-.02em; margin:0 0 6px; }
+.lede{ margin:0 0 28px; color:var(--muted); font-size:14.5px; }
+h2{
+  font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted);
+  font-weight:600; margin:36px 0 12px; padding-bottom:9px;
+  border-bottom:1px solid var(--line);
+}
+a{ color:var(--air); text-underline-offset:3px; }
+code{
+  font-family:var(--mono); font-size:.9em; background:var(--surface);
+  border:1px solid var(--line); border-radius:4px; padding:1px 5px;
+}
+
+/* ---------- Gesamtlage ---------- */
+.lage{
+  display:flex; align-items:center; gap:16px;
+  background:var(--surface); border:1px solid var(--line);
+  border-left:3px solid var(--air); border-radius:0 12px 12px 0;
+  padding:18px 20px; margin:0 0 8px;
+}
+.lage.stoerung{ border-left-color:var(--rot); }
+.lage.stumm{ border-left-color:var(--brass); }
+.lage .gross{ font-size:19px; font-weight:600; }
+.lage .klein{ color:var(--muted); font-size:13.5px; }
+.puls{
+  flex:none; width:14px; height:14px; border-radius:50%; background:var(--air);
+  box-shadow:0 0 0 0 rgba(98,214,174,.5); animation:puls 2.4s ease-out infinite;
+}
+.stoerung .puls{ background:var(--rot); box-shadow:0 0 0 0 rgba(240,119,107,.5); }
+.stumm .puls{ background:var(--brass); animation:none; }
+@keyframes puls{ 0%{ box-shadow:0 0 0 0 rgba(98,214,174,.45); } 100%{ box-shadow:0 0 0 12px rgba(98,214,174,0); } }
+@media (prefers-reduced-motion:reduce){ .puls{ animation:none; } }
+.stand{ font-size:12.5px; color:var(--faint); margin:0 0 4px; }
+
+/* ---------- Dienste ---------- */
+.dienste{ list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.dienst{
+  background:var(--surface); border:1px solid var(--line); border-radius:10px;
+  padding:14px 16px;
+}
+.dienst.alt{ opacity:.55; }
+.zeile{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.punkt{ flex:none; width:10px; height:10px; border-radius:50%; background:var(--grau); align-self:center; }
+.s1 .punkt{ background:var(--air); }
+.s0 .punkt{ background:var(--rot); }
+.s2 .punkt{ background:var(--brass); }
+.s3 .punkt{ background:var(--blau); }
+.dienst .name{ font-weight:600; }
+.dienst .typ{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint); }
+.dienst .werte{ margin-left:auto; display:flex; flex-wrap:wrap; gap:4px 16px; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.dienst .werte > span{ white-space:nowrap; }
+.dienst .werte b{ color:var(--text); font-weight:600; }
+.warnung{ color:var(--brass); }
+.s0 .zustand{ color:var(--rot); font-weight:600; }
+
+/* 24-Stunden-Leiste: 48 Felder zu je 30 Minuten */
+.leiste{ display:grid; grid-template-columns:repeat(48,1fr); gap:2px; margin-top:10px; height:18px; }
+.leiste i{ display:block; border-radius:2px; background:var(--grau); opacity:.5; }
+.leiste i.b1{ background:var(--air); opacity:.85; }
+.leiste i.b0{ background:var(--rot); opacity:1; }
+.leiste i.b3{ background:var(--blau); opacity:.8; }
+.leiste-achse{ display:flex; justify-content:space-between; font-size:11px; color:var(--faint); margin-top:3px; }
+
+/* ---------- Störungen ---------- */
+table{ width:100%; border-collapse:collapse; font-size:14px; }
+th, td{ text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+th{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint); font-weight:600; }
+td.zahl{ font-variant-numeric:tabular-nums; white-space:nowrap; }
+.laeuft{ color:var(--rot); font-weight:600; }
+.leer{ color:var(--muted); font-size:14px; }
+
+/* ---------- Formulare ---------- */
+.karte{
+  background:var(--surface); border:1px solid var(--line); border-radius:12px;
+  padding:22px 20px; display:grid; gap:14px;
+}
+label{ display:grid; gap:6px; font-size:13.5px; color:var(--muted); }
+input[type=text], input[type=password]{
+  font:inherit; color:var(--text); background:var(--ground);
+  border:1px solid var(--line); border-radius:8px; padding:10px 12px; width:100%;
+}
+input:focus-visible{ outline:2px solid var(--air); outline-offset:1px; border-color:transparent; }
+button{
+  font:inherit; font-weight:600; color:#06211A; background:var(--air);
+  border:0; border-radius:8px; padding:11px 16px; cursor:pointer;
+}
+button:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+button.leise{ background:none; color:var(--muted); border:1px solid var(--line); padding:7px 12px; font-weight:500; font-size:13px; }
+.fehler{ background:rgba(240,119,107,.12); border:1px solid rgba(240,119,107,.4); color:#FFD3CE; border-radius:8px; padding:10px 12px; font-size:14px; }
+.hinweis{ font-size:13px; color:var(--faint); }
+.geheimnis{ font-family:var(--mono); font-size:14px; word-break:break-all; background:var(--ground); border:1px dashed var(--brass); border-radius:8px; padding:12px; }
+fieldset{ border:1px solid var(--line); border-radius:10px; padding:12px 14px 14px; display:grid; gap:12px; margin:0; }
+legend{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); padding:0 6px; }
+
+/* ---------- Fuß ---------- */
+.fuss{
+  max-width:860px; margin:0 auto; padding:0 20px 40px;
+  display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+}
+.rechtsfuss{ margin-left:auto; display:flex; gap:18px; font-size:12.5px; }
+.rechtsfuss a{ color:var(--faint); }
+
+@media (max-width:620px){
+  .dienst .werte{ margin-left:0; width:100%; }
+}
