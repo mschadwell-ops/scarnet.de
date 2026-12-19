@@ -2,18 +2,32 @@
 /* =====================================================================
    scarnet.de — Rauchfrei: der Himmel
    ---------------------------------------------------------------------
-   Ein kleiner 3D-Himmel hinter der Tageszahl: Wolken aus weichen Kugeln,
-   die langsam ziehen, ein paar aufsteigende Luftblasen und eine Sonne.
-   Reines WebGL, keine Bibliothek — Three.js waeren rund 170 KB, fuer ein
-   paar Dutzend Kugeln und einen Farbverlauf ist das zu viel, und es
-   muesste ohnehin hier im Repository liegen (nichts von fremden Servern).
+   Ein echter Himmel hinter der Tageszahl: volumetrische Wolken, die
+   langsam ziehen und sich dabei verformen, ein Himmelsverlauf mit Dunst
+   am Horizont und eine Sonne, deren Licht durch die Wolken streut —
+   helle Raender gegen das Licht, dunkle Baeuche, weiche Kanten.
 
-   Zwei Dinge haengen an den Zahlen der Anwendung, sonst ist es Kulisse:
+   Seit Fassung 32. Bis dahin waren die Wolken glatte, beleuchtete Kugeln;
+   Maik fand das zu comichaft (19.12.2026).
+
+   Wie: Ein einziges Viereck ueber den Schirm. Der Fragment-Shader schickt
+   fuer jedes Pixel einen Strahl von der Kamera in eine Wolkenschicht und
+   tastet sie schrittweise ab (Raymarching). Die Dichte kommt aus Rauschen
+   in mehreren Oktaven (fbm); das Rauschen liest aus einer kleinen, hier
+   erzeugten Textur, weil das auf Handys deutlich schneller ist als
+   gerechnetes Rauschen. Reines WebGL 1, keine Bibliothek, nichts von
+   fremden Servern.
+
+   Kosten: Gerechnet wird in niedriger Aufloesung (Pixelbudget, siehe
+   BUDGET) und der Browser skaliert hoch — Wolken sind weich, das sieht
+   man nicht. Hoechstens 30 Bilder je Sekunde; die Wolken ziehen langsam.
+   Wird es trotzdem zaeh, sinkt das Budget von selbst.
+
+   Zwei Werte kommen aus der Anwendung (rauchfrei.js, window.HIMMEL):
    - dunst  0..1  Rauch am ersten Tag. Voll beim Start, weg nach 24 Std.
-                  Der Himmel ist dann grau verhangen und klart auf.
+                  Der Himmel ist dann grau bedeckt und klart auf.
    - sonne  0..1  Fortschritt der laufenden 24 Stunden bis zum naechsten
                   freigeschalteten Tag. Die Sonne steigt mit.
-   rauchfrei.js setzt beides ueber window.HIMMEL.
 
    Faellt WebGL aus, bleibt der CSS-Verlauf darunter stehen. Bei
    „Bewegung reduzieren“ wird ein einzelnes, ruhiges Bild gezeichnet und
@@ -30,14 +44,160 @@ window.HIMMEL = { dunst: 0, sonne: 0.3 };
 
   let gl = null;
   try {
-    gl = leinwand.getContext("webgl", { antialias: true, alpha: false, powerPreference: "low-power" })
+    gl = leinwand.getContext("webgl", { antialias: false, alpha: false, depth: false,
+                                        powerPreference: "low-power" })
       || leinwand.getContext("experimental-webgl");
   } catch (e) { gl = null; }
   if (!gl){ leinwand.hidden = true; return; }
 
   const ruhig = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const handy = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+
+  /* Gerechnete Pixel je Bild. Der Rest ist Hochskalieren. */
+  const BUDGET = handy ? 150000 : 330000;
+  const BUDGET_MIN = 60000;
+  let budget = BUDGET;
 
   /* ---------- Shader ---------- */
+  const V = `
+    attribute vec2 aPos;
+    void main(){ gl_Position = vec4(aPos, 0., 1.); }`;
+
+  /* SCHRITTE und OKTAVEN werden vor dem Uebersetzen eingesetzt:
+     auf dem Handy weniger, sonst mehr. */
+  const F = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    uniform vec2  uAufl;      // Leinwand in Pixeln
+    uniform float uZeit;
+    uniform vec3  uSonne;     // Richtung zur Sonne, normiert
+    uniform float uDunst;
+    uniform float uK;         // tan(halbes Sichtfeld)
+    uniform float uHeben;     // Blick leicht nach oben
+    uniform vec2  uKamera;    // Zeiger, -1..1
+    uniform sampler2D uRausch;
+
+    const float UNTEN = 4.0, OBEN = 7.0, WEIT = 70.;
+
+    /* Rauschen aus der Textur: Rot und Gruen sind dieselbe Ebene, um
+       (37,17) verschoben — so liest ein Zugriff zwei Schichten. */
+    float rausch(vec3 x){
+      vec3 p = floor(x), f = fract(x);
+      f = f * f * (3. - 2. * f);
+      vec2 uv = (p.xy + vec2(37., 17.) * p.z) + f.xy;
+      vec2 rg = texture2D(uRausch, (uv + .5) / 256.).yx;
+      return mix(rg.x, rg.y, f.z);
+    }
+    float fbm(vec3 p, const int okt){
+      float s = 0., a = .5, n = 0.;
+      for (int i = 0; i < 5; i++){
+        if (i >= okt) break;
+        s += a * rausch(p); n += a;
+        p = p * 2.03 + vec3(.11, .37, .23);
+        a *= .5;
+      }
+      return s / n;
+    }
+
+    float bedeckung(){ return mix(.50, .98, uDunst); }
+
+    /* Dichte an einem Punkt der Schicht. Grossflaechiges Rauschen setzt
+       Wolkenfelder und Luecken, feines formt die Kanten. Unten flach,
+       oben gerundet — wie Haufenwolken. */
+    float dichte(vec3 p, const int okt){
+      float h = (p.y - UNTEN) / (OBEN - UNTEN);
+      if (h < 0. || h > 1.) return 0.;
+      vec3 wind = vec3(uZeit * .045, -uZeit * .004, uZeit * .012);
+      vec3 q = p * .8 + wind;
+      float feld = rausch(vec3(q.xz * .085, 3.7 + uZeit * .002));
+      float form = fbm(q * vec3(.62, .95, .62), okt);
+      float profil = smoothstep(0., .1, h) * smoothstep(1., .35, h);
+      float d = feld * .65 + form * .75 - (1.07 - bedeckung() * .62) - h * .22;
+      return clamp(d * 4., 0., 1.) * profil;
+    }
+
+    float hg(float c, float g){
+      float g2 = g * g;
+      return (1. - g2) / pow(1. + g2 - 2. * g * c, 1.5) * .25;
+    }
+
+    vec3 himmelFarbe(vec3 rd){
+      float y = max(rd.y, 0.);
+      vec3 zenit    = mix(vec3(.24, .50, .86), vec3(.50, .54, .58), uDunst);
+      vec3 horizont = mix(vec3(.80, .88, .95), vec3(.74, .76, .77), uDunst);
+      vec3 c = mix(horizont, zenit, pow(y, .6));
+      float s = max(dot(rd, uSonne), 0.);
+      float klar = 1. - uDunst * .75;
+      c = mix(c, vec3(1., .93, .80), (pow(s, 10.) * .30 + pow(s, 120.) * .45) * klar);
+      c = mix(c, vec3(1., .99, .95), smoothstep(.99985, .99993, s) * (1. - uDunst * .85));
+      return c;
+    }
+
+    float zufall(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+    void main(){
+      vec2 p = (gl_FragCoord.xy / uAufl) * 2. - 1.;
+      p.x *= uAufl.x / uAufl.y;
+      vec3 ro = vec3(uKamera.x * .18, 0., 0.);
+      vec3 rd = normalize(vec3(p.x * uK + uKamera.x * .02,
+                               p.y * uK + uHeben - uKamera.y * .015, -1.));
+
+      vec3 himmel = himmelFarbe(rd);
+      vec3 farbe = vec3(0.);
+      float durch = 1.;              // wie viel Himmel noch durchscheint
+
+      if (rd.y > .012){
+        float t0 = (UNTEN - ro.y) / rd.y;
+        float t1 = min((OBEN - ro.y) / rd.y, WEIT);
+        if (t0 < WEIT){
+          float schritt = (t1 - t0) / float(SCHRITTE);
+          float t = t0 + schritt * zufall(gl_FragCoord.xy);
+          float cosS = dot(rd, uSonne);
+          float phase = mix(hg(cosS, .5), hg(cosS, -.2), .6) * 2.2 + .4;
+          vec3 sonnenLicht = mix(vec3(1., .93, .80), vec3(.80, .80, .80), uDunst)
+                           * (1.05 - uDunst * .55);
+          vec3 boden = mix(vec3(.52, .60, .72), vec3(.66, .69, .72), uDunst);
+          vec3 kopf  = mix(vec3(.88, .93, 1.0), vec3(.90, .91, .92), uDunst);
+
+          for (int i = 0; i < SCHRITTE; i++){
+            vec3 pos = ro + rd * t;
+            float d = dichte(pos, OKTAVEN);
+            if (d > .005){
+              /* Wie viel Sonne kommt hier an? Drei kurze Schritte zur Sonne. */
+              float licht = 0.;
+              for (int j = 1; j <= 3; j++)
+                licht += dichte(pos + uSonne * (.4 * float(j)), OKTAVEN - 1);
+              float lt = exp(-licht * 1.6);
+              float puder = 1. - exp(-d * 5.);
+              float h = (pos.y - UNTEN) / (OBEN - UNTEN);
+              vec3 c = mix(boden, kopf, smoothstep(0., .9, h)) * .78
+                     + sonnenLicht * lt * puder * phase * .75;
+              float a = 1. - exp(-d * schritt * 3.);
+              /* Ferne Wolken verschwinden im Dunst des Horizonts. */
+              float ferne = 1. - exp(-t * .022);
+              c = mix(c, himmel, ferne * .85);
+              farbe += durch * a * c;
+              durch *= 1. - a;
+              if (durch < .02) break;
+            }
+            t += schritt;
+            if (t > t1) break;
+          }
+          /* Kurz vor dem Horizont weich ausblenden. */
+          float rand = smoothstep(.012, .06 + uDunst * .1, rd.y);
+          farbe *= rand; durch = mix(1., durch, rand);
+        }
+      }
+
+      vec3 c = min(himmel * durch + farbe, vec3(1.));
+      /* Leicht anheben, damit dunkle Schrift darueber lesbar bleibt. */
+      c = mix(c, vec3(.93, .96, .99), .06 + uDunst * .12);
+      gl_FragColor = vec4(c, 1.);
+    }`;
+
   function shader(art, quelle){
     const s = gl.createShader(art);
     gl.shaderSource(s, quelle);
@@ -45,300 +205,146 @@ window.HIMMEL = { dunst: 0, sonne: 0.3 };
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
   }
-  function programm(v, f){
+  function programm(schritte, oktaven){
     const p = gl.createProgram();
-    gl.attachShader(p, shader(gl.VERTEX_SHADER, v));
-    gl.attachShader(p, shader(gl.FRAGMENT_SHADER, f));
+    gl.attachShader(p, shader(gl.VERTEX_SHADER, V));
+    gl.attachShader(p, shader(gl.FRAGMENT_SHADER,
+      "#define SCHRITTE " + schritte + "\n#define OKTAVEN " + oktaven + "\n" + F));
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     return p;
   }
 
-  /* Der Himmel: ein Verlauf ueber den ganzen Schirm, mit Sonnenhof. */
-  const HIMMEL_V = `
-    attribute vec2 aPos;
-    varying vec2 vUv;
-    void main(){ vUv = aPos * .5 + .5; gl_Position = vec4(aPos, 0., 1.); }`;
-  const HIMMEL_F = `
-    precision mediump float;
-    varying vec2 vUv;
-    uniform vec2  uSonne;     // Bildschirmposition 0..1
-    uniform float uDunst;
-    uniform float uSeite;     // Breite / Hoehe
-    void main(){
-      vec3 oben   = vec3(.27, .58, .90);
-      vec3 mitte  = vec3(.58, .79, .96);
-      vec3 unten  = vec3(.95, .975, .99);
-      float y = vUv.y;
-      vec3 c = mix(unten, mitte, smoothstep(.0, .55, y));
-      c = mix(c, oben, smoothstep(.45, 1.05, y));
-      vec2 d = (vUv - uSonne) * vec2(uSeite, 1.);
-      float r = length(d);
-      c += vec3(1., .82, .48) * (.5 * exp(-r * 6.) + .14 * exp(-r * 1.8));
-      c = mix(c, vec3(1., .98, .9), smoothstep(.075, .055, r));
-      vec3 grau = vec3(.66, .69, .71) + .08 * y;
-      c = mix(c, grau, uDunst * .82);
-      gl_FragColor = vec4(c, 1.);
-    }`;
-
-  /* Die Kugeln. Eine Kugel, viele Male gezeichnet, jede mit eigener Lage
-     und Streckung. Licht: Halbkugel (oben hell, unten bläulich), Sonne,
-     und ein heller Rand gegen das Licht — das macht sie weich. */
-  const KUGEL_V = `
-    attribute vec3 aPos;
-    uniform mat4 uProj, uBlick;
-    uniform vec3 uOrt, uMass;
-    varying vec3 vN, vWelt;
-    varying float vTiefe;
-    void main(){
-      vec3 w = aPos * uMass + uOrt;
-      vN = normalize(aPos / uMass);
-      vWelt = w;
-      vec4 b = uBlick * vec4(w, 1.);
-      vTiefe = -b.z;
-      gl_Position = uProj * b;
-    }`;
-  const KUGEL_F = `
-    precision mediump float;
-    varying vec3 vN, vWelt;
-    varying float vTiefe;
-    uniform vec3 uLicht, uAuge, uFarbe;
-    uniform float uDunst, uHauch;
-    void main(){
-      vec3 n = normalize(vN);
-      float halb = n.y * .5 + .5;
-      float sonne = max(dot(n, uLicht), 0.);
-      vec3 schatten = vec3(.70, .80, .92);
-      vec3 hell     = vec3(1., .995, .98);
-      vec3 c = mix(schatten, hell, clamp(halb * .55 + sonne * .6, 0., 1.)) * uFarbe;
-      vec3 v = normalize(uAuge - vWelt);
-      float rand = pow(1. - max(dot(n, v), 0.), 2.2);
-      c += vec3(1., .93, .78) * rand * .28;
-      vec3 ferne = vec3(.78, .89, .97);
-      c = mix(c, ferne, smoothstep(8., 42., vTiefe) * .75);
-      vec3 grau = vec3(.60, .63, .65);
-      c = mix(c, grau, uDunst * .6);
-      gl_FragColor = vec4(c, uHauch);
-    }`;
-
-  let pHimmel, pKugel;
+  let prog;
   try {
-    pHimmel = programm(HIMMEL_V, HIMMEL_F);
-    pKugel  = programm(KUGEL_V, KUGEL_F);
+    prog = handy ? programm(26, 4) : programm(40, 5);
   } catch (e) {
     leinwand.hidden = true;
     return;
   }
 
-  /* ---------- Geometrie ---------- */
+  /* ---------- Rauschtextur ----------
+     256 × 256, fester Zufall, damit der Himmel bei jedem Besuch gleich
+     aussieht. Gruen = Rot, um (37,17) verschoben (siehe rausch()). */
+  let saat = 7;
+  const zufall = () => (saat = (saat * 16807) % 2147483647) / 2147483647;
+  const N = 256, rot = new Uint8Array(N * N), daten = new Uint8Array(N * N * 4);
+  for (let i = 0; i < rot.length; i++) rot[i] = Math.floor(zufall() * 256);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    const i = (y * N + x) * 4;
+    daten[i] = rot[y * N + x];
+    daten[i + 1] = rot[((y - 17) & 255) * N + ((x - 37) & 255)];
+    daten[i + 3] = 255;
+  }
+  const textur = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, textur);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, daten);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+
   const viereck = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, viereck);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
 
-  /* UV-Kugel, 20 × 14 — rund genug fuer weiche Wolken, klein genug fuers Handy. */
-  const RINGE = 14, SEG = 20, punkte = [], indizes = [];
-  for (let r = 0; r <= RINGE; r++){
-    const th = r / RINGE * Math.PI;
-    for (let s = 0; s <= SEG; s++){
-      const ph = s / SEG * Math.PI * 2;
-      punkte.push(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph));
-    }
-  }
-  for (let r = 0; r < RINGE; r++) for (let s = 0; s < SEG; s++){
-    const a = r * (SEG + 1) + s, b = a + SEG + 1;
-    indizes.push(a, b, a + 1, b, b + 1, a + 1);
-  }
-  const kugelPunkte = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, kugelPunkte);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(punkte), gl.STATIC_DRAW);
-  const kugelIdx = gl.createBuffer();
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, kugelIdx);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indizes), gl.STATIC_DRAW);
+  const ort = n => gl.getUniformLocation(prog, n);
+  const U = { aufl: ort("uAufl"), zeit: ort("uZeit"), sonne: ort("uSonne"), dunst: ort("uDunst"),
+              k: ort("uK"), heben: ort("uHeben"), kamera: ort("uKamera"), rausch: ort("uRausch") };
+  const aPos = gl.getAttribLocation(prog, "aPos");
 
-  const ort = (p, n) => gl.getUniformLocation(p, n);
-  const H = { aPos: gl.getAttribLocation(pHimmel, "aPos"),
-              sonne: ort(pHimmel, "uSonne"), dunst: ort(pHimmel, "uDunst"), seite: ort(pHimmel, "uSeite") };
-  const K = { aPos: gl.getAttribLocation(pKugel, "aPos"),
-              proj: ort(pKugel, "uProj"), blick: ort(pKugel, "uBlick"),
-              ort: ort(pKugel, "uOrt"), mass: ort(pKugel, "uMass"),
-              licht: ort(pKugel, "uLicht"), auge: ort(pKugel, "uAuge"),
-              farbe: ort(pKugel, "uFarbe"), dunst: ort(pKugel, "uDunst"), hauch: ort(pKugel, "uHauch") };
+  gl.useProgram(prog);
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(U.rausch, 0);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
 
-  /* ---------- Szene ----------
-     Fester Zufall, damit der Himmel bei jedem Besuch gleich aussieht und
-     nicht nervoes wirkt. */
-  let saat = 7;
-  const zufall = () => (saat = (saat * 16807) % 2147483647) / 2147483647;
-
-  const wolken = [];
-  const WOLKEN = 11;
-  for (let i = 0; i < WOLKEN; i++){
-    const tiefe = 7 + zufall() * 30;                 // Abstand zur Kamera
-    const breite = tiefe * 0.95;
-    const w = {
-      x: (zufall() * 2 - 1) * breite,
-      y: 1.2 + zufall() * (tiefe * 0.32) - (i % 3 === 0 ? 3.2 : 0),
-      z: -tiefe,
-      tempo: 0.05 + zufall() * 0.12,
-      phase: zufall() * 6.28,
-      groesse: 0.9 + zufall() * 1.1,
-      kugeln: []
-    };
-    /* Eine Wolke: breite, flache Basis, darauf zwei bis vier Buckel. */
-    const n = 5 + Math.floor(zufall() * 5);
-    for (let k = 0; k < n; k++){
-      const t = n === 1 ? 0 : k / (n - 1) - 0.5;
-      const r = (0.7 + zufall() * 0.65) * (1 - Math.abs(t) * 0.8);
-      w.kugeln.push({
-        dx: t * 3.3 + (zufall() - 0.5) * 0.5,
-        dy: r * 0.45 + zufall() * 0.25,
-        dz: (zufall() - 0.5) * 0.9,
-        r
-      });
-    }
-    w.kugeln.push({ dx: 0, dy: -0.05, dz: 0, r: 1.05, flach: true });
-    wolken.push(w);
-  }
-  wolken.sort((a, b) => a.z - b.z);                  // hinten zuerst
-
-  /* Luftblasen: steigen langsam auf, ganz leicht durchsichtig. */
-  const blasen = [];
-  for (let i = 0; i < 26; i++){
-    blasen.push({
-      x: (zufall() * 2 - 1) * 7, y: -6 + zufall() * 12, z: -3 - zufall() * 9,
-      r: 0.05 + zufall() * 0.12, tempo: 0.18 + zufall() * 0.3, phase: zufall() * 6.28
-    });
-  }
-
-  /* ---------- Mathematik ---------- */
-  function perspektive(fov, seite, nah, fern){
-    const f = 1 / Math.tan(fov / 2), nf = 1 / (nah - fern);
-    return new Float32Array([f / seite,0,0,0, 0,f,0,0, 0,0,(fern + nah) * nf,-1, 0,0,2 * fern * nah * nf,0]);
-  }
-  function blickAuf(auge, ziel){
-    const z = norm([auge[0]-ziel[0], auge[1]-ziel[1], auge[2]-ziel[2]]);
-    const x = norm(kreuz([0,1,0], z)), y = kreuz(z, x);
-    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
-      -punkt(x,auge), -punkt(y,auge), -punkt(z,auge), 1]);
-  }
-  function norm(v){ const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; }
-  function kreuz(a, b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
-  function punkt(a, b){ return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
-
-  /* ---------- Groesse ---------- */
+  /* ---------- Groesse ----------
+     Die Leinwand bleibt per CSS voll gross; gerechnet wird nur so viel,
+     wie das Budget hergibt. */
   let breite = 1, hoehe = 1;
   function anpassen(){
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
     const r = leinwand.getBoundingClientRect();
-    breite = Math.max(1, Math.round(r.width * dpr));
-    hoehe  = Math.max(1, Math.round(r.height * dpr));
+    const w = Math.max(1, r.width), h = Math.max(1, r.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const mass = Math.min(dpr, Math.sqrt(budget / (w * h)));
+    breite = Math.max(1, Math.round(w * mass));
+    hoehe  = Math.max(1, Math.round(h * mass));
     if (leinwand.width !== breite || leinwand.height !== hoehe){
       leinwand.width = breite; leinwand.height = hoehe;
     }
     gl.viewport(0, 0, breite, hoehe);
   }
 
-  /* Zeiger und Neigung bewegen die Kamera ein wenig — genug fuer Tiefe,
-     zu wenig, um beim Lesen zu stoeren. */
+  /* Zeiger bewegen die Kamera ein wenig — genug fuer Tiefe, zu wenig,
+     um beim Lesen zu stoeren. */
   let zielX = 0, zielY = 0, camX = 0, camY = 0;
-  window.addEventListener("pointermove", e => {
+  if (!handy) window.addEventListener("pointermove", e => {
     zielX = (e.clientX / window.innerWidth - 0.5) * 2;
     zielY = (e.clientY / window.innerHeight - 0.5) * 2;
   }, { passive: true });
 
   /* ---------- Zeichnen ---------- */
-  let zeit = 0, letzte = 0, laeuft = false, sichtbar = true;
+  /* Startzeit fest, damit schon das erste Bild ein schoenes Wolkenfeld zeigt. */
+  let zeit = 40, letzte = 0, letztesBild = 0, laeuft = false, sichtbar = true;
 
   function bild(){
     const H_ = window.HIMMEL;
     const dunst = Math.min(1, Math.max(0, +H_.dunst || 0));
     const sonne = Math.min(1, Math.max(0, +H_.sonne || 0));
 
-    camX += (zielX - camX) * 0.04;
-    camY += (zielY - camY) * 0.04;
-
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.BLEND);
-
-    /* Sonnenbahn: unten links aufgehen, oben rechts stehen. */
-    const sx = 0.18 + sonne * 0.66;
-    const sy = 0.52 + Math.sin(sonne * Math.PI * 0.5) * 0.38;
-
-    gl.useProgram(pHimmel);
-    gl.bindBuffer(gl.ARRAY_BUFFER, viereck);
-    gl.enableVertexAttribArray(H.aPos);
-    gl.vertexAttribPointer(H.aPos, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform2f(H.sonne, sx, sy);
-    gl.uniform1f(H.dunst, dunst);
-    gl.uniform1f(H.seite, breite / hoehe);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.disableVertexAttribArray(H.aPos);
+    camX += (zielX - camX) * 0.05;
+    camY += (zielY - camY) * 0.05;
 
     const seite = breite / hoehe;
-    const auge = [camX * 0.9, 0.6 - camY * 0.5, 6];
-    const proj = perspektive(seite < 1 ? 1.05 : 0.8, seite, 0.1, 80);
-    const blick = blickAuf(auge, [camX * 0.3, 1.4, -10]);
+    const k = seite < 1 ? 0.60 : 0.42;
+    const heben = 0.82 * k;
 
-    gl.enable(gl.DEPTH_TEST);
-    gl.useProgram(pKugel);
-    gl.bindBuffer(gl.ARRAY_BUFFER, kugelPunkte);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, kugelIdx);
-    gl.enableVertexAttribArray(K.aPos);
-    gl.vertexAttribPointer(K.aPos, 3, gl.FLOAT, false, 0, 0);
-    gl.uniformMatrix4fv(K.proj, false, proj);
-    gl.uniformMatrix4fv(K.blick, false, blick);
-    gl.uniform3fv(K.licht, norm([sx - 0.5, 0.6 + sy * 0.4, 0.55]));
-    gl.uniform3fv(K.auge, auge);
-    gl.uniform1f(K.dunst, dunst);
-    gl.uniform1f(K.hauch, 1);
-    gl.uniform3f(K.farbe, 1, 1, 1);
+    /* Sonnenbahn: links tief aufgehen, rechts hoch stehen. Gerechnet in
+       Bildschirmlage, damit die Sonne im Bild bleibt. */
+    const sxBild = (-0.62 + 1.24 * sonne) * Math.min(seite, 1.5);
+    const syBild = -0.05 + Math.sin(sonne * Math.PI * 0.5) * 0.62;
+    const l = Math.hypot(sxBild * k, syBild * k + heben, 1);
 
-    const n = indizes.length;
-    for (const w of wolken){
-      const weite = -w.z * 1.15 + 4;
-      let x = w.x + zeit * w.tempo;
-      x = ((x + weite) % (2 * weite) + 2 * weite) % (2 * weite) - weite;   // umlaufen
-      const y = w.y + Math.sin(zeit * 0.25 + w.phase) * 0.12;
-      for (const k of w.kugeln){
-        const atem = 1 + Math.sin(zeit * 0.5 + w.phase + k.dx) * 0.025;
-        const r = k.r * w.groesse * atem;
-        gl.uniform3f(K.ort, x + k.dx * w.groesse, y + k.dy * w.groesse, w.z + k.dz);
-        if (k.flach) gl.uniform3f(K.mass, r * 2.1, r * 0.55, r * 1.1);
-        else gl.uniform3f(K.mass, r, r * 0.92, r);
-        gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0);
-      }
-    }
-
-    /* Luftblasen zuletzt, leicht durchsichtig. */
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.depthMask(false);
-    gl.uniform1f(K.hauch, 0.5);
-    gl.uniform3f(K.farbe, 1.04, 1.04, 1.06);
-    for (const b of blasen){
-      let y = b.y + zeit * b.tempo;
-      y = ((y + 6) % 12 + 12) % 12 - 6;
-      const x = b.x + Math.sin(zeit * 0.6 + b.phase) * 0.25;
-      gl.uniform3f(K.ort, x, y, b.z);
-      gl.uniform3f(K.mass, b.r, b.r, b.r);
-      gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0);
-    }
-    gl.depthMask(true);
-    gl.disableVertexAttribArray(K.aPos);
+    gl.uniform2f(U.aufl, breite, hoehe);
+    gl.uniform1f(U.zeit, zeit % 20000);
+    gl.uniform3f(U.sonne, sxBild * k / l, (syBild * k + heben) / l, -1 / l);
+    gl.uniform1f(U.dunst, dunst);
+    gl.uniform1f(U.k, k);
+    gl.uniform1f(U.heben, heben);
+    gl.uniform2f(U.kamera, camX, camY);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
+  /* Zaeh-Waechter: liegen die Abstaende zwischen den Bildern dauerhaft
+     ueber 50 ms, rechnet er mit weniger Pixeln weiter. */
+  let zaeh = 0, gezaehlt = 0;
   function schleife(t){
     if (!laeuft) return;
+    requestAnimationFrame(schleife);
+    if (letztesBild && t - letztesBild < 32) return;          // ~30 Bilder/s
     const dt = letzte ? Math.min(0.1, (t - letzte) / 1000) : 0;
-    letzte = t;
+    if (letzte){
+      gezaehlt++;
+      if (t - letzte > 50) zaeh++;
+      if (gezaehlt >= 40){
+        if (zaeh > 24 && budget > BUDGET_MIN){
+          budget = Math.max(BUDGET_MIN, budget * 0.7);
+          anpassen();
+        }
+        zaeh = gezaehlt = 0;
+      }
+    }
+    letzte = letztesBild = t;
     zeit += dt;
     bild();
-    requestAnimationFrame(schleife);
   }
   function starten(){
     if (laeuft || !sichtbar || document.hidden) return;
     if (ruhig.matches){ anpassen(); bild(); return; }
-    laeuft = true; letzte = 0;
+    laeuft = true; letzte = letztesBild = 0;
     requestAnimationFrame(schleife);
   }
   function anhalten(){ laeuft = false; }
@@ -354,6 +360,10 @@ window.HIMMEL = { dunst: 0, sonne: 0.3 };
   if ("ResizeObserver" in window) new ResizeObserver(() => { anpassen(); if (!laeuft) bild(); }).observe(leinwand);
   window.addEventListener("resize", anpassen);
   if (ruhig.addEventListener) ruhig.addEventListener("change", () => { anhalten(); starten(); });
+
+  /* Geht der WebGL-Kontext verloren (Treiber, Speicher), bleibt der
+     CSS-Verlauf stehen. */
+  leinwand.addEventListener("webglcontextlost", e => { e.preventDefault(); anhalten(); leinwand.hidden = true; });
 
   /* Bei reduzierter Bewegung steht der Himmel still. Aendern sich Dunst oder
      Sonne, wird einmal neu gezeichnet — sonst bliebe er am ersten Tag grau. */
