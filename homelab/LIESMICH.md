@@ -9,6 +9,7 @@ Läuft auf der Uptime-Kuma-VM (107), nicht auf dem Webspace. Wird nicht hochgela
    ```bash
    install -m 755 status-melden.py /usr/local/bin/status-melden.py
    groupadd --system status-melden
+   useradd --system --gid status-melden --no-create-home --shell /usr/sbin/nologin status-melden
    install -m 640 -g status-melden /dev/null /etc/status-melden.conf
    cat > /etc/status-melden.conf <<'K'
    KUMA_URL=http://127.0.0.1:3001
@@ -24,3 +25,6 @@ Läuft auf der Uptime-Kuma-VM (107), nicht auf dem Webspace. Wird nicht hochgela
 
 Pausierte Monitore und Gruppen erscheinen nicht. Adressen, Hostnamen und Ports
 der Monitore verlassen das Heimnetz nicht.
+
+Installiert am 19.12.2026 auf VM 107 (192.168.178.80), Uptime-Kuma-API-Schlüssel
+„status-melden scarnet.de“. Der Timer meldet etwa alle 75 Sekunden.

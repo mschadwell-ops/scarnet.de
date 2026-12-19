@@ -6,9 +6,10 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/python3 /usr/local/bin/status-melden.py
-DynamicUser=yes
-# Die Datei enthält Schlüssel: gehört root, Gruppe status-melden darf lesen.
-SupplementaryGroups=status-melden
+# Fester Systembenutzer: DynamicUser scheitert auf der VM mit 217/USER.
+User=status-melden
+Group=status-melden
+# /etc/status-melden.conf gehört root, Gruppe status-melden darf lesen.
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
